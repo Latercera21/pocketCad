@@ -533,9 +533,9 @@
 
     <script>
     // VERSIÓN: súbela aquí y en version.json cada vez que publiques una mejora (el ?v= obliga a descargar los .js nuevos)
-    var APP_VERSION = '7';
+    var APP_VERSION = '8';
     (function(){
-        var f = ["state", "geometry", "curves", "offset", "draw", "background", "transform", "rotate", "vertextools", "cutclose", "darts", "events", "ui", "export", "seams", "colorpick", "mesh3d", "sim3d", "viewer3d", "icons", "i18n", "main", "update"];
+        var f = ["state", "geometry", "curves", "offset", "draw", "background", "transform", "rotate", "vertextools", "cutclose", "darts", "events", "ui", "tools", "export", "seams", "colorpick", "mesh3d", "sim3d", "viewer3d", "icons", "i18n", "main", "update", "analytics"];
         f.forEach(function(n){ document.write('<script src="js/' + n + '.js?v=' + APP_VERSION + '"><\/script>'); });
     })();
     </script>
