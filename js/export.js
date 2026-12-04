@@ -98,21 +98,103 @@
         };
     }
 
+    // ---- Separar piezas que se sobreponen (solo en lo exportado; el lienzo NO cambia) ----
+    // El nesting rechaza o marca error si dos piezas se cruzan. Las que se pisan se llevan, sin girarlas,
+    // a filas libres a la derecha del conjunto. Las líneas de costura viajan con su pieza.
+    function _polyOf(it){ return sampleFigureEdges({vertices:it.vertices, edges:it.edges, closed:true}, 12); }
+    function _segX(a,b,c,d){
+        const o=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x), e=1e-6;
+        const d1=o(a,b,c), d2=o(a,b,d), d3=o(c,d,a), d4=o(c,d,b);
+        return ((d1>e&&d2<-e)||(d1<-e&&d2>e)) && ((d3>e&&d4<-e)||(d3<-e&&d4>e));
+    }
+    function _inside(pt, poly){
+        let c=false;
+        for (let i=0,j=poly.length-1;i<poly.length;j=i++){
+            const a=poly[i], b=poly[j];
+            if ((a.y>pt.y)!==(b.y>pt.y) && pt.x < (b.x-a.x)*(pt.y-a.y)/(b.y-a.y)+a.x) c=!c;
+        }
+        return c;
+    }
+    function _piecesOverlap(A,B){
+        const t=1;   // 1 px de tolerancia
+        if (A.maxX<B.minX+t||B.maxX<A.minX+t||A.maxY<B.minY+t||B.maxY<A.minY+t) return false;
+        if (Math.abs(A.minX-B.minX)<t&&Math.abs(A.maxX-B.maxX)<t&&Math.abs(A.minY-B.minY)<t&&Math.abs(A.maxY-B.maxY)<t) return true;  // una sobre otra
+        const pa=A.poly, pb=B.poly;
+        for (let i=0;i<pa.length;i++){ const a1=pa[i], a2=pa[(i+1)%pa.length];
+            for (let j=0;j<pb.length;j++){ if (_segX(a1,a2,pb[j],pb[(j+1)%pb.length])) return true; } }
+        const shrink=(P,c)=>P.map(q=>({x:q.x+(c.x-q.x)*0.02,y:q.y+(c.y-q.y)*0.02}));
+        const cen=P=>({x:(Math.min(...P.map(q=>q.x))+Math.max(...P.map(q=>q.x)))/2, y:(Math.min(...P.map(q=>q.y))+Math.max(...P.map(q=>q.y)))/2});
+        if (shrink(pa,cen(pa)).some(q=>_inside(q,pb))) return true;
+        if (shrink(pb,cen(pb)).some(q=>_inside(q,pa))) return true;
+        return false;
+    }
+    // items: [{fig, vertices, edges, closed}] -> Map(item -> {dx,dy}) y cuántas piezas se movieron
+    function separateOverlapsForExport(items){
+        const shifts = new Map(); let moved = 0;
+        const pcs = items.filter(it => it.closed && it.vertices.length>=3 && !it.fig.stitch).map(it=>{
+            const poly=_polyOf(it); const xs=poly.map(q=>q.x), ys=poly.map(q=>q.y);
+            return {it, poly, minX:Math.min(...xs), maxX:Math.max(...xs), minY:Math.min(...ys), maxY:Math.max(...ys)};
+        });
+        if (pcs.length<2) return {shifts, moved};
+        const placed=[], later=[];
+        pcs.forEach(P=>{ (placed.some(Q=>_piecesOverlap(P,Q)) ? later : placed).push(P); });
+        if (!later.length) return {shifts, moved};
+        const gap = PX_PER_CM*1;
+        const gMinX=Math.min(...pcs.map(P=>P.minX)), gMaxX=Math.max(...pcs.map(P=>P.maxX)), gMinY=Math.min(...pcs.map(P=>P.minY));
+        const wrapW = Math.max(gMaxX-gMinX, PX_PER_CM*100);
+        let x=gMaxX+gap, y=gMinY, rowH=0; const startX=x;
+        later.forEach(P=>{
+            const w=P.maxX-P.minX, h=P.maxY-P.minY;
+            if (x>startX && x+w>startX+wrapW){ x=startX; y+=rowH+gap; rowH=0; }
+            const sh={dx:x-P.minX, dy:y-P.minY};
+            shifts.set(P.it, sh); moved++;
+            x+=w+gap; rowH=Math.max(rowH,h);
+        });
+        // las líneas de costura siguen a su pieza
+        items.forEach(it=>{ if (it.fig.stitch && it.fig.parentUid){ const par=pcs.find(P=>P.it.fig.uid===it.fig.parentUid); if (par && shifts.has(par.it)) shifts.set(it, shifts.get(par.it)); } });
+        return {shifts, moved};
+    }
+    function shiftGeomForExport(g, sh){
+        if (!sh) return g;
+        const {dx,dy}=sh;
+        return Object.assign({}, g, {
+            vertices: g.vertices.map(v=>Object.assign({}, v, {x:v.x+dx, y:v.y+dy})),
+            edges: g.edges.map(e=>{ const q=Object.assign({}, e);
+                if (e.controlX!=null)  { q.controlX+=dx;  q.controlY+=dy; }
+                if (e.control2X!=null) { q.control2X+=dx; q.control2Y+=dy; }
+                return q; })
+        });
+    }
+    function exportSepNote(n){
+        if (!n) return '';
+        return ' — ' + (window.pcLang==='en' ? n+' overlapping piece(s) moved apart' : n+' pieza(s) separada(s) por sobreponerse');
+    }
+    let lastExportMoved = 0;
+
     function buildExportData(){
         let k = 0;
         // nombre de cada pieza (mismo orden que antes) para poder referenciarla desde sus líneas de costura
         const pieceName = new Map(); let kk = 0;
         figures.forEach(f => { if (f.closed && f.vertices.length >= 3) { pieceName.set(f, (f.name && String(f.name).trim()) || pieceDefaultName(kk)); kk++; } });
+        const expItems = figures.map(fig=>{
+            const parent = (fig.stitch && fig.parentUid) ? figures.find(g => g.uid === fig.parentUid && g.closed) : null;
+            const L = layDownForExport(fig, parent);
+            return {fig, parent, L, vertices:L.vertices, edges:L.edges, closed:fig.closed};
+        });
+        const sep = separateOverlapsForExport(expItems); lastExportMoved = sep.moved;
+        expItems.forEach(it=>{ const sh=sep.shifts.get(it); if (sh){ const g=shiftGeomForExport(it.L, sh); it.L=g; it.vertices=g.vertices; it.edges=g.edges; } });
         return {
             unit:'cm',pxPerCm:PX_PER_CM,grainDirection:grainDir,
-            figures:figures.map(fig=>{
-                const parent = (fig.stitch && fig.parentUid) ? figures.find(g => g.uid === fig.parentUid && g.closed) : null;
-                const L = layDownForExport(fig, parent);
+            figures:expItems.map(it=>{
+                const fig = it.fig;
+                const parent = it.parent;
+                const L = it.L;
                 const o = {
                     grain:L.grain, closed:fig.closed,
                     vertices:L.vertices.map(v=>{const q={x:v.x,y:v.y}; if(v.hardCorner)q.hardCorner=true; if(v.dartApex)q.dartApex=true; return q;}),
                     edges:L.edges
                 };
+                if (fig.userColor) o.userColor = fig.userColor;
                 if (fig.stitch) { o.stitch = true; if (parent && pieceName.has(parent)) o.stitchDe = pieceName.get(parent); }
                 // solo las piezas (figuras cerradas) llevan metadatos; las líneas abiertas salen como siempre
                 if (fig.closed && fig.vertices.length >= 3) {
@@ -135,7 +217,7 @@
         return new Promise(resolve=>{
             const overlay=document.createElement('div'); overlay.className='modal-overlay';
             const box=document.createElement('div'); box.className='modal-box';
-            const t=document.createElement('div'); t.className='modal-title'; t.textContent='Nombre de cada pieza'; box.appendChild(t);
+            const t=document.createElement('div'); t.className='modal-title'; t.textContent=T('Nombre de cada pieza'); box.appendChild(t);
             const list=document.createElement('div');
             list.style.cssText='display:flex;flex-direction:column;gap:5px;max-height:50vh;overflow:auto;';
             const inputs=[];
@@ -145,7 +227,7 @@
                 const inp=document.createElement('input'); inp.type='text'; inp.value=figures[fi].name||pieceDefaultName(k);
                 inp.style.cssText='flex:1;width:auto;font-size:13px;padding:5px;';
                 const g=figures[fi].grain; const tag=document.createElement('span'); tag.style.cssText='font-size:11px;opacity:0.7;';
-                tag.textContent = g==='vertical' ? '↕' : g==='horizontal' ? '↔' : 'sin hilo';
+                tag.textContent = g==='vertical' ? '↕' : g==='horizontal' ? '↔' : T('sin hilo');
                 row.appendChild(lbl); row.appendChild(inp); row.appendChild(tag); list.appendChild(row); inputs.push(inp);
             });
             box.appendChild(list);
@@ -173,13 +255,16 @@
         askPieceNames().then(go=>{
             if (!go) return;
             const json=JSON.stringify(buildExportData(),null,2);
-            exportContent('Exportar patron.json', json, 'patron.json', 'application/json');
+            exportContent('Exportar patron.json' + exportSepNote(lastExportMoved), json, 'patron.json', 'application/json');
         });
     }
 
     function exportSVG(){
+        const svItems = figures.map(fig=>({fig, vertices:fig.vertices, edges:fig.edges, closed:fig.closed}));
+        const svSep = separateOverlapsForExport(svItems);
+        const figs2 = figures.map((fig,i)=>Object.assign({}, fig, shiftGeomForExport(fig, svSep.shifts.get(svItems[i]))));
         let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
-        figures.forEach(fig=>{fig.vertices.forEach(v=>{minX=Math.min(minX,v.x);minY=Math.min(minY,v.y);maxX=Math.max(maxX,v.x);maxY=Math.max(maxY,v.y);});});
+        figs2.forEach(fig=>{fig.vertices.forEach(v=>{minX=Math.min(minX,v.x);minY=Math.min(minY,v.y);maxX=Math.max(maxX,v.x);maxY=Math.max(maxY,v.y);});});
         const pad=20;
         const W=maxX-minX+pad*2, H=maxY-minY+pad*2;
         const ox=minX-pad, oy=minY-pad;
@@ -200,13 +285,13 @@
         const paleta=['#e74c3c','#2980b9','#27ae60','#f39c12','#8e44ad','#16a085','#d35400','#2c3e50','#c0392b','#2ecc71'];
 
         let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">\n`;
-        figures.forEach((fig,i)=>{
+        figs2.forEach((fig,i)=>{
             const color=paleta[i%paleta.length];
             svg+=`  <path id="fig${i}" d="${pathD(fig)}" fill="${color}" fill-opacity="0.35" stroke="${color}" stroke-width="2"/>\n`;
         });
         svg+=`</svg>`;
 
-        exportContent('Exportar SVG', svg, 'patron.svg', 'image/svg+xml');
+        exportContent('Exportar SVG' + exportSepNote(svSep.moved), svg, 'patron.svg', 'image/svg+xml');
     }
 
     function importFile(){
@@ -264,7 +349,7 @@ function parseImportJSON(text){
     try{
         const data=JSON.parse(text);
         if(data.figures&&Array.isArray(data.figures)){
-            if(data.grainDirection){grainDir=data.grainDirection;document.getElementById('grainDirBtn').textContent=grainDir==='horizontal'?'→':'↕';}
+            if(data.grainDirection){grainDir=data.grainDirection;syncGrainDirBtn();}
             saveState();figures=[...figures,...stripDerivedPieceFields(data.figures)];
             centerViewOnFigures();redrawAll();
         } else if(Array.isArray(data)){
@@ -295,7 +380,10 @@ function parseImportJSON(text){
         const scale = 1/PX_PER_CM; // px -> cm
         // Puntos en cm (Y invertido) por figura; sin vértice final duplicado si es cerrada.
         const polys = [];
-        figures.forEach(fig=>{
+        const dxItems = figures.map(fig=>({fig, vertices:fig.vertices, edges:fig.edges, closed:fig.closed}));
+        const dxSep = separateOverlapsForExport(dxItems);
+        figures.forEach((fig0,fi)=>{
+            const fig = shiftGeomForExport(fig0, dxSep.shifts.get(dxItems[fi]));
             let pts = sampleFigureEdges(fig, 16).map(p=>({x:p.x*scale, y:-p.y*scale}));
             if (fig.closed && pts.length>2){
                 const f=pts[0], l=pts[pts.length-1];
@@ -323,7 +411,7 @@ function parseImportJSON(text){
                   + `9\n$EXTMAX\n10\n${f4(maxX-minX)}\n20\n${f4(maxY-minY)}\n30\n0.0\n0\nENDSEC\n`
                   + `0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n1\n0\nLAYER\n2\n0\n70\n0\n62\n7\n6\nCONTINUOUS\n0\nENDTAB\n0\nENDSEC\n`
                   + `0\nSECTION\n2\nENTITIES\n${ent}0\nENDSEC\n0\nEOF\n`;
-        exportContent('Exportar patron.dxf', dxf, 'patron.dxf', 'application/dxf');
+        exportContent('Exportar patron.dxf' + exportSepNote(dxSep.moved), dxf, 'patron.dxf', 'application/dxf');
     }
 
     // --- parser DXF de bajo nivel: pares (código de grupo, valor) -> entidades ---
@@ -679,7 +767,7 @@ function parseImportJSON(text){
                 const hit=polys.some(pl=>{ for(let i=1;i<pl.length;i++){
                     const ax=pl[i-1].x*PT, ay=pl[i-1].y*PT, bx=pl[i].x*PT, by=pl[i].y*PT;
                     if(Math.max(ax,bx)>=x0 && Math.min(ax,bx)<=x0+pw && Math.max(ay,by)>=y0 && Math.min(ay,by)<=y0+ph) return true; } return false; });
-                if(hit) tiles.push({x0,y0,pw,ph,m:margin,label:`fila ${r+1}, col ${c+1}`});
+                if(hit) tiles.push({x0,y0,pw,ph,m:margin,label:T(`fila ${r+1}, col ${c+1}`)});
             }
         }
         const total=tiles.length;

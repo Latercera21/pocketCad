@@ -14,9 +14,9 @@
         const d = document.createElement('div');
         d.id = 'updateBanner';
         d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99999;background:#2f8f86;color:#fff;padding:8px 12px;border-radius:8px;font:14px sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)';
-        d.innerHTML = '<span>Hay una versión nueva (v' + v + ')</span>';
+        d.innerHTML = '<span>' + T('Hay una versión nueva (v' + v + ')') + '</span>';
         const b = document.createElement('button');
-        b.textContent = 'Actualizar'; b.style.cssText = 'padding:4px 10px;border:0;border-radius:6px;font-weight:bold';
+        b.textContent = T('Actualizar'); b.style.cssText = 'padding:4px 10px;border:0;border-radius:6px;font-weight:bold';
         b.onclick = forceUpdate;
         const x = document.createElement('button');
         x.textContent = '✕'; x.style.cssText = 'padding:4px 8px;border:0;border-radius:6px;background:transparent;color:#fff';

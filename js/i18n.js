@@ -43,15 +43,27 @@
   'Tallas (gradación, conserva la base bloqueada)':'Sizes (grading, keeps the base locked)','Transformar pinza: trasladar la abertura a otro lado del contorno':'Transform dart: move the opening to another side of the outline',
   'Un toque mide el lado completo entre puntos duros (activo) o tramo por tramo (apagado)':'One tap measures the full side between hard points (on) or segment by segment (off)','Unir / Crear figura':'Join / Create shape',
   'Unir: toca el punto a mover y luego el punto al que se pega; ✓ aplica':'Join: tap the point to move, then the point it snaps to; ✓ applies','Ver piezas cerradas en 3D':'View closed pieces in 3D','Zoom +/-':'Zoom +/-',
+  'Rotación horizontal: toca un lado y la pieza gira hasta dejarlo horizontal':'Horizontal rotation: tap a side and the piece turns until it is horizontal','Rotación vertical: toca un lado y la pieza gira hasta dejarlo vertical':'Vertical rotation: tap a side and the piece turns until it is vertical','Giro: toca el punto de giro; luego arrastra una pieza hacia donde quieras girarla (se aplica al soltar)':'Turn: tap the pivot; then drag a piece toward where you want it to turn (applies on release)','Giro por grados: toca el punto de giro y luego la pieza; ✓ aplica':'Turn by degrees: tap the pivot, then the piece; ✓ applies','Grados (+ horario, − antihorario)':'Degrees (+ clockwise, − counter-clockwise)','Aplicar los grados':'Apply degrees','Giro':'Turn','Rotar vertical: toca una pieza y queda vertical':'Rotate vertical: tap a piece and it becomes vertical','Rotar horizontal: toca una pieza y queda horizontal':'Rotate horizontal: tap a piece and it becomes horizontal','Giro: toca un vértice (centro) y arrastra otro vértice hacia donde quieras girar; se aplica al soltar':'Turn: tap a vertex (center) and drag another vertex where you want to turn; applies on release','Giro por grados: toca un vértice (centro) y luego un vértice de la pieza; ✓ aplica':'Turn by degrees: tap a vertex (center), then a vertex of the piece; ✓ applies','Rotar ↕ · toca una pieza: queda vertical':'Rotate ↕ · tap a piece: it becomes vertical','Rotar ↔ · toca una pieza: queda horizontal':'Rotate ↔ · tap a piece: it becomes horizontal','Giro · toca un vértice (centro de giro)':'Turn · tap a vertex (pivot)','Giro · arrastra otro vértice hacia donde quieras girar':'Turn · drag another vertex where you want to turn','Giro ° · toca un vértice (centro)':'Turn ° · tap a vertex (pivot)','Giro ° · toca un vértice de la pieza':'Turn ° · tap a vertex of the piece','Giro ° · pulsa ✓ para aplicar':'Turn ° · press ✓ to apply','Horiz':'Horiz','Vert':'Vert',
   // --- textos de botones ---
-  'Alto:':'Height:','Ancho:':'Width:','Cierre %:':'Close %:','Curva:':'Curve:','Dividir':'Split','Prof:':'Depth:','Pág':'Page','Radio:':'Radius:','Seguir':'Follow','o circunf.:':'or circ.:',
-  '↻ Transformar':'↻ Transform','∥ Guía':'∥ Guide','┄ Cos…':'┄ Stitch…','⌒pt':'⌒pt','⟂ Eje':'⟂ Axis','⟷ Lado':'⟷ Side','⤡ Escalar':'⤡ Scale','⧉ Copiar':'⧉ Copy','🏷 Nombre':'🏷 Name','💾 DXF':'💾 DXF',
+  'Alto:':'Height:','Ancho:':'Width:','Cierre %:':'Close %:','Curva:':'Curve:','Dividir':'Split','Prof:':'Depth:','Pág':'Page','Radio:':'Radius:','Trazar':'Trace','o circunf.:':'or circ.:',
+  '↻ Transformar':'↻ Transform','🔄 Act':'🔄 Upd','∥ Guía':'∥ Guide','┄ Cos…':'┄ Stitch…','⌒pt':'⌒pt','⟂ Eje':'⟂ Axis','⟷ Lado':'⟷ Side','⤡ Escalar':'⤡ Scale','⧉ Copiar':'⧉ Copy','🏷 Nombre':'🏷 Name','💾 DXF':'💾 DXF',
   '📂 Cargar':'📂 Load','📂 Imp':'📂 Imp','📍 Coord…':'📍 Coord…','📏 Base':'📏 Base','📏 Calibrar':'📏 Calibrate','📖 Desdo…':'📖 Unfold…','🔄 Actualizar':'🔄 Update','🔠 Talla':'🔠 Size','🧭 Compás':'🧭 Compass',
   '🧲 Unir':'🧲 Join','🧵 Hilo':'🧵 Grain','🪞 Reflej…':'🪞 Mirror…','🪡 Coser':'🪡 Sew','Hilo':'Grain','Nombre':'Name','Talla':'Size','Compás':'Compass','Coser':'Sew','Unir':'Join','Eje':'Axis','Escalar':'Scale','Lado':'Side','Copiar':'Copy',
   // --- modos ---
   'Fondo (imagen/PDF para calcar)':'Background (image/PDF for tracing)','Crear polígono':'Create polygon','Crear línea':'Draw line','Mover figura':'Move shape','Editar vértice':'Edit vertex','Curva → Recta':'Curve → Straight',
   'Eliminar figura':'Delete shape','Cambiar longitud':'Change length','Mover arista':'Move edge','Copiar':'Copy','Asignar hilo':'Assign grain','Costura (margen)':'Seam allowance','Tallas (gradación)':'Sizes (grading)','Cortar figura':'Cut shape',
-  'Bloquear/Desbloquear':'Lock/Unlock','Pinza (dart)':'Dart','  +  ✋ mover piezas':'  +  ✋ move pieces',
+  'Bloquear/Desbloquear':'Lock/Unlock','Pinza (dart)':'Dart','  +  mover piezas':'  +  move pieces','Copia paralela: toca lados, pon cm, ✓':'Parallel copy: tap sides, enter cm, ✓','Snap a arista: pega al borde':'Snap to edge: sticks to border','∥ Copia':'∥ Copy','Copia paralela: duplica uno o varios lados a una distancia, sin tocar el original':'Parallel copy: duplicates one or more sides at a distance, original untouched','Costura: toca lados, pon cm (+ adentro, − afuera), ✓':'Stitch: tap sides, enter cm (+ in, − out), ✓','Costura: toca las punteadas a quitar, ✓':'Stitch: tap dotted lines to remove, ✓',
+  'Dibujar línea':'Draw line','Curvar línea: arrastra un lado':'Curve line: drag a side',
+  'Editar vértice (clave): mover, agregar, quitar y curvar puntos':'Edit vertex (key): move, add, delete and curve points',
+  'Snap (clave): guía para líneas exactas horizontales/verticales y pegar a puntos':'Snap (key): guide for exact horizontal/vertical lines and snapping to points',
+  'Crear patrón: une líneas en una pieza cerrada':'Create pattern: join lines into a closed piece',
+  'Curvar · arrastra un lado':'Curve · drag a side','Editar vértice · mover, agregar, quitar':'Edit vertex · move, add, delete',
+  'Crear patrón · une líneas en una pieza':'Create pattern · join lines into a piece',
+  'Snap · guía horizontal / vertical':'Snap · horizontal / vertical guide','Snap a arista · pega a los bordes':'Snap to edge · sticks to borders',
+  'Rehacer':'Redo','Todo':'All','Snap a arista: pega los puntos al borde de otra pieza':'Snap to edge: sticks points to another piece\'s border',
+  'Medida':'Measure','Cant.':'Qty.','Valor en cm':'Value in cm','Zoom':'Zoom',
+  'Medida: escribe los cm y toca un lado seleccionado para fijarle esa medida; cambia el valor y toca otro lado para darle otra':'Measure: type the cm and tap a selected side to set it; change the value and tap another side to give it a different one',
+  'Medida: pon cm y toca un lado':'Measure: set cm, tap a side','Dir: elige X o Y y toca un vértice':'Dir: choose X or Y and tap a vertex',
   // --- modales ---
   'Los dos lados no pueden compartir aristas.':'The two sides cannot share edges.','Se eliminarán todas las figuras.':'All shapes will be deleted.','Ej: 25.5 o 25,5':'E.g. 25.5 or 25,5','Escribe la medida real en cm entre los dos puntos.':'Type the real measure in cm between the two points.',
   'Formato incorrecto.':'Wrong format.','Ingresa ancho y alto en cm.':'Enter width and height in cm.','Ingresa el radio o la circunferencia en cm.':'Enter the radius or circumference in cm.','Introduce una distancia en cm distinta de 0.':'Enter a distance in cm other than 0.',
@@ -76,6 +88,82 @@
   'Tocar para aplicar':'Tap to apply'
   };
   const PRE = { 'No se pudo abrir el PDF: ':'Could not open the PDF: ','No se pudo leer el .MRK: ':'Could not read the .MRK: ','No se pudo leer el DXF: ':'Could not read the DXF: ','La talla ':'Size ','PDF cargado a su medida real (':'PDF loaded at real size (' };
+
+  // --- añadidos (fix40): textos nuevos, etiquetas dinámicas, errores de pinza, etc. ---
+  Object.assign(EN, {
+    'Paralela':'Parallel','∥ Paralela':'∥ Parallel','Tramos':'Segments','Coord…':'Coord…','Recta':'Straight','Importar':'Import',
+    'Línea paralela: toca lados, pon cm, ✓':'Parallel line: tap sides, enter cm, ✓',
+    'Línea paralela: crea una línea guía paralela a uno o varios lados, a una distancia, sin tocar el original':'Parallel line: creates a guide line parallel to one or more sides, at a distance, original untouched',
+    'Invertir hacia qué lado se crea la paralela':'Flip which side the parallel is created on',
+    'Tramos: mide cada segmento interior (entre puntos de curva) en vez del lado completo entre puntos duros':'Segments: measures each inner segment (between curve points) instead of the full side between hard points',
+    'Calibrar: toca 2 puntos de una medida conocida':'Calibrate: tap 2 points of a known measure','Eje de simetría para la tizada tubular':'Symmetry axis for the tubular marker','⟂ eje':'⟂ axis',
+    'Compás: toca el punto CENTRO (desde donde se gira)':'Compass: tap the CENTER point (what it turns around)',
+    'Compás: toca el punto que va a girar (de la misma figura)':'Compass: tap the point that will turn (same shape)',
+    'Compás: toca el punto GUÍA (cualquier vértice). Toca otro guía para repetir':'Compass: tap the GUIDE point (any vertex). Tap another guide to repeat',
+    'Compás: el punto que gira debe ser de la misma figura que el centro':'Compass: the turning point must belong to the same shape as the center',
+    'Escalar: esquinas = proporcional · lados = estirar · dentro = mover':'Scale: corners = proportional · sides = stretch · inside = move','Escalar: toca o encierra figuras':'Scale: tap or box-select shapes',
+    'Curva → Recta: toca una curva':'Curve → Straight: tap a curve',
+    'Vertical: toca una pieza':'Vertical: tap a piece','Horizontal: toca una pieza':'Horizontal: tap a piece','Giro: toca el centro':'Turn: tap the pivot','Giro: arrastra otro vértice':'Turn: drag another vertex',
+    'Grados: toca el centro':'Degrees: tap the pivot','Grados: toca un vértice':'Degrees: tap a vertex','Grados: ✓ aplicar':'Degrees: ✓ apply','Pieza bloqueada':'Piece locked','Escribe los grados (≠ 0)':'Type the degrees (≠ 0)',
+    'Unir: toca el punto a mover':'Join: tap the point to move','Unir: ahora toca el punto destino':'Join: now tap the destination point','Unir: ✓ para pegar':'Join: ✓ to snap',
+    '⌒pt: toca el vértice que quieres convertir en punto de curva':'⌒pt: tap the vertex you want to turn into a curve point','⌒pt: punto convertido en punto de curva':'⌒pt: point turned into a curve point',
+    '➖pt: ese lado solo tiene 2 puntos, no hay punto interior que quitar':'➖pt: that side has only 2 points, there is no inner point to remove','➖pt: ese es un extremo (punto duro); para quitarlo usa ➖v en Editar vértices':'➖pt: that is an end point (hard point); to remove it use ➖v in Edit vertex',
+    '➖pt: punto quitado':'➖pt: point removed','➖pt: toca más cerca de un punto de una curva multipunto':'➖pt: tap closer to a point of a multi-point curve',
+    'Costura 3D: toca el lado A y luego el lado B, ✓':'3D seam: tap side A, then side B, ✓','Para quitar una costura: toca uno de sus lados y luego 🗑':'To remove a seam: tap one of its sides, then 🗑',
+    'Nombre de pieza: toca una pieza cerrada':'Piece name: tap a closed piece','Hilo: toca una pieza cerrada (tocar otra vez la quita)':'Grain: tap a closed piece (tap again to remove it)','Talla: toca una pieza cerrada':'Size: tap a closed piece',
+    '(sin talla)':'(no size)','(sin nombre)':'(no name)','sin hilo':'no grain','Nombre de cada pieza':'Name of each piece',
+    'Toca primero los lados donde quieres línea de costura.':'First tap the sides where you want a stitch line.','Toca primero las líneas punteadas que quieres quitar.':'First tap the dotted lines you want to remove.',
+    'Crear pinza':'Create dart','Crear pinza: toca un punto del contorno':'Create dart: tap a point on the outline','Pinza: toca un punto del contorno':'Dart: tap a point on the outline','Toca la punta de la pinza':'Tap the dart tip','Toca el borde destino':'Tap the destination edge',
+    'Línea central: arrastra su punto para curvar · ✓':'Center line: drag its point to curve it · ✓','Transformar: punta de la pinza → borde destino':'Transform: dart tip → destination edge',
+    'No se pudo ubicar la pinza aquí':'Could not place the dart here','No se encontró el lado opuesto del molde':'Opposite side of the pattern not found','La pinza es más profunda que el molde en este punto':'The dart is deeper than the pattern at this point',
+    'Pinza demasiado cerca del lado opuesto':'Dart too close to the opposite side','Toca un punto del contorno':'Tap a point on the outline','La pinza no cabe en este lado':'The dart does not fit on this side','Pinza demasiado angosta':'Dart too narrow',
+    'No se pudo crear la pinza aquí':'Could not create the dart here','Ingresa profundidad y ancho (cm)':'Enter depth and width (cm)','Toca un punto del contorno de un molde.':'Tap a point on a pattern outline.','Figura no encontrada':'Shape not found',
+    'La figura debe estar cerrada y ser un contorno simple':'The shape must be closed and a simple outline','Vértice no encontrado':'Vertex not found','Faltan vértices en el contorno':'The outline is missing vertices','Pinza degenerada':'Degenerate dart',
+    'Esta pinza no tiene abertura':'This dart has no opening','El porcentaje debe ser mayor que 0':'The percentage must be greater than 0','Elige un punto del contorno distinto de las patas de la pinza':'Pick an outline point other than the dart legs','Destino no válido.':'Invalid destination.',
+    'El patrón es demasiado grande para una sola hoja PDF. Usa A4 o A3 por hojas.':'The pattern is too large for a single PDF sheet. Use A4 or A3 tiled.',
+    'Hay una versión nueva':'A new version is available','Actualizar':'Update','Crear una pinza nueva en el contorno':'Create a new dart on the outline',
+    'Transformar pinza: toca la punta de la pinza, luego el borde destino; arrastra el punto de la línea de corte para curvarla; ✓ aplica':'Transform dart: tap the dart tip, then the destination edge; drag the cut line point to curve it; ✓ applies',
+    'Girar el otro lado del molde al cerrar':'Rotate the other side of the pattern when closing','Medida propia por vértice':'Own measure per vertex',
+    'Actualizar: borra el caché de archivos viejos y recarga (no borra tus dibujos)':'Update: clears old cached files and reloads (your drawings are kept)',
+    'Aplicar cierre: crea la pieza con las líneas elegidas':'Apply closing: creates the piece from the chosen lines',
+    'Curva→Recta: toca una curva para volverla recta':'Curve→Straight: tap a curve to make it straight',
+    'Trazar curva: toca puntos seguidos y dibuja una curva nueva por ellos (usa Snap si está activo)':'Trace curve: tap consecutive points and draw a new curve through them (uses Snap if active)',
+    'Medida de la línea (cm). Negativo = hacia el otro lado':'Line length (cm). Negative = the other way',
+    'Dirección de la línea: vertical o horizontal (toca para cambiar)':'Line direction: vertical or horizontal (tap to switch)',
+    'Crear la línea con esta medida, a partir del último punto tocado (o del centro de la pantalla)':'Create the line with this length, starting from the last tapped point (or the screen center)',
+    'Estirar: toca una línea y arrastra uno de sus extremos; crece o se acorta sin cambiar su dirección (funciona con Snap)':'Stretch: tap a line and drag one of its ends; it grows or shrinks without changing direction (works with Snap)',
+    'Estirar: toca una línea y arrastra un extremo':'Stretch: tap a line and drag an end','Estirar manualmente el lado':'Stretch the side by hand',
+    '⇔ Sumar':'⇔ Add','Crear pinza sumando ancho':'Create dart adding width',
+    'Sumar ancho: en vez de quitar la cuña del contorno, la pinza agrega su ancho al molde (un lado se desplaza el ancho de la pinza, como agregar un rectángulo) y ahí se hace el corte':'Add width: instead of removing the wedge from the outline, the dart adds its width to the pattern (one side shifts by the dart width, like adding a rectangle) and the cut is made there',
+    'Curvar':'Curve','Aplicar color':'Apply color','Restablecer el color por defecto':'Reset to default color','Brillo':'Brightness','Cerrar':'Close',
+    'Color: elige el color de las líneas nuevas (↺ vuelve al color por defecto)':'Color: pick the color of new lines (↺ returns to the default)',
+    'Color de figuras: activa, toca una figura cerrada, elige el color y ✓ (si tiene talla, cambia toda la talla)':'Shape color: enable, tap a closed shape, pick the color and ✓ (if it has a size, the whole size changes)',
+    'Color: toca una figura cerrada':'Color: tap a closed shape',
+    'ej: 25.5':'e.g. 25.5','ej: 2':'e.g. 2','ej: 40':'e.g. 40','ej: 30':'e.g. 30','ej: 10':'e.g. 10','ej: 62.8':'e.g. 62.8','cm reales':'real cm','＋ Crear':'＋ Create','Crear':'Create',
+    '±cm lado':'±cm side','Apertura de la pinza (cm), medida sobre el contorno':'Dart opening (cm), measured along the outline'
+  });
+  // reglas de frase completa (con números u otros datos variables)
+  const RX = [
+    [/^La talla ([+-]?\d+) quedó demasiado deformada \(varias puntas cruzándose a la vez\) y no se pudo generar\. Se guardaron las tallas anteriores válidas en esta dirección\.$/, (m,n)=>'Size '+n+' became too distorted (several tips crossing at once) and could not be generated. The previous valid sizes in this direction were kept.'],
+    [/^No se pudo abrir el PDF: ([\s\S]*)\. Alternativa: conviértelo a imagen \(PNG\/JPG\) y cárgalo como foto\.$/, (m,e)=>'Could not open the PDF: '+e+'. Alternative: convert it to an image (PNG/JPG) and load it as a photo.'],
+    [/^PDF cargado a su medida real \(([^)]*) cm la hoja\)\. Si el molde venía a escala, ya mide lo correcto; verifícalo con 📏 Calibrar\.$/, (m,d)=>'PDF loaded at real size ('+d+' cm the sheet). If the pattern was drawn to scale it already measures correctly; check it with 📏 Calibrate.'],
+    [/^(\d+) piezas colocadas \((\d+) nombres distintos\)\. Los contornos son los de la vista previa del marcador \(polígonos\)\.$/, (m,a,b)=>a+' pieces placed ('+b+' different names). The outlines are those of the marker preview (polygons).'],
+    [/^fila (\d+), col (\d+)$/, (m,r,c)=>'row '+r+', col '+c],
+    [/^Hay una versión nueva \(v(.*)\)$/, (m,v)=>'A new version is available (v'+v+')'],
+    [/^(-?[\d.]+)° · ancho ([\d.]+) cm$/, (m,a,w)=>a+'° · width '+w+' cm'],
+    [/^Giró (-?[\d.]+)°$/, (m,a)=>'Turned '+a+'°'],
+    [/^Compás: giró (-?[\d.]+)°\. Toca otro punto guía para repetir$/, (m,a)=>'Compass: turned '+a+'°. Tap another guide point to repeat'],
+    [/^Talla: (.*)$/, (m,t)=>'Size: '+(t==='(sin talla)'?'(no size)':t)],
+    [/^Nombre de pieza: (.*)$/, (m,t)=>'Piece name: '+(t==='(sin nombre)'?'(no name)':t)],
+    [/^(Costura: toca lados, pon cm \(\+ adentro, − afuera\), ✓)  \((\d+) lado\/s\)$/, (m,a,n)=>'Stitch: tap sides, enter cm (+ in, − out), ✓  ('+n+' side(s))'],
+    [/^Costura: toca las punteadas a quitar, ✓  \((\d+)\)$/, (m,n)=>'Stitch: tap dotted lines to remove, ✓  ('+n+')'],
+    [/^Costura (\d+) quitada$/, (m,n)=>'Seam '+n+' removed'],
+    [/^Costura (\d+): A ([\d.]+) cm · B ([\d.]+) cm(?:  ⚠ ([\d.]+)% de diferencia| ✓)$/, (m,id,a,b,p)=>'Seam '+id+': A '+a+' cm · B '+b+' cm'+(p?'  ⚠ '+p+'% difference':' ✓')],
+    [/^Costura (\d+): sentido (INVERTIDO|normal) \(letras iguales se unen\)$/, (m,id,d)=>'Seam '+id+': direction '+(d==='normal'?'normal':'FLIPPED')+' (same letters join)'],
+    [/^Costura 3D: sentido (INVERTIDO|normal) \(A↔A, B↔B, C↔C\) · ✓ para crear$/, (m,d)=>'3D seam: direction '+(d==='normal'?'normal':'FLIPPED')+' (A↔A, B↔B, C↔C) · ✓ to create'],
+    [/^Costura 3D: (.*?)(?:  ·  costura (\d+): 🗑 quitar, ⇄ invertir)?$/, (m,l,id)=>'3D seam: '+(l.replace(/toca el lado A y luego el lado B, ✓/,'tap side A, then side B, ✓'))+(id?'  ·  seam '+id+': 🗑 remove, ⇄ flip':'')]
+  ];
+  const MOVE_SUF = '  +  mover piezas';
   let lang = 'es';
   try { lang = localStorage.getItem('pcLang') || ''; } catch(e){}
   if (lang!=='es' && lang!=='en') lang = ((navigator.language||'es').toLowerCase().indexOf('es')===0) ? 'es' : 'en';
@@ -84,6 +172,8 @@
     if (window.pcLang!=='en' || typeof s!=='string') return s;
     if (EN[s]!==undefined) return EN[s];
     const k = s.trim(); if (EN[k]!==undefined) return s.replace(k, EN[k]);
+    if (s.length > MOVE_SUF.length && s.slice(-MOVE_SUF.length) === MOVE_SUF) return window.T(s.slice(0, -MOVE_SUF.length)) + '  +  move pieces';
+    for (let i = 0; i < RX.length; i++) { const m = s.match(RX[i][0]); if (m) return RX[i][1].apply(null, m); }
     for (const p in PRE) if (s.indexOf(p)===0) return PRE[p] + s.slice(p.length);
     return s;
   };
@@ -108,7 +198,7 @@
   window.applyLang = function(){
     document.documentElement.lang = window.pcLang;
     walk(document.body);
-    const b = document.getElementById('langBtn'); if (b) b.textContent = '🌐 ' + (window.pcLang==='en' ? 'English → Español' : 'Español → English');
+    const b = document.getElementById('langBtn'); if (b) b.textContent = '🌐 ' + (window.pcLang==='en' ? 'ES' : 'EN');
     if (typeof mode!=='undefined' && mode!=='none' && typeof MODE_LABELS!=='undefined' && typeof showActiveLabel==='function') showActiveLabel(MODE_LABELS[mode]||mode);
   };
   window.toggleLang = function(){

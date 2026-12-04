@@ -70,16 +70,6 @@
         }
     }
 
-    function createPolygon(cx,cy,sides,radius=1000,locked=false) {
-        const vertices=[],edges=[];
-        for (let i=0;i<sides;i++) {
-            //const ang=(i*2*Math.PI)/sides-Math.PI/2;
-            const ang = (i * 2 * Math.PI) / sides - Math.PI / sides;
-            vertices.push({x:cx+radius*Math.cos(ang),y:cy+radius*Math.sin(ang)});
-        }
-        for (let i=0;i<sides;i++) edges.push(makeEdge(i,(i+1)%sides));
-        return {vertices,edges,closed:true,grain:null,locked:false};
-    }
 
     function createRectangle(cx,cy,wPx,hPx) {
         const hw=wPx/2, hh=hPx/2;

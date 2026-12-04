@@ -819,7 +819,7 @@ function drawSymmetryAxes() {
             ctx.fillStyle = axisColor;
             ctx.font = 'bold ' + (getMeasureFontSize() * 1.1) + 'px sans-serif';
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText('⟂ eje', (a.x + b.x) / 2, (a.y + b.y) / 2 - 12 / viewScale);
+            ctx.fillText(T('⟂ eje'), (a.x + b.x) / 2, (a.y + b.y) / 2 - 12 / viewScale);
         });
     });
     if (mode === 'closeShape' && closeAxisActive && closeAxisPending) {

@@ -1,13 +1,6 @@
 // PocketCAD - módulo: curves
 // Generado a partir de la división del archivo monolítico original.
 
-    // ===================== GEOMETRIA BASICA =====================
-    function q2c(p0,c,p1) {
-        return {
-            cp1:{x:p0.x+2/3*(c.x-p0.x),y:p0.y+2/3*(c.y-p0.y)},
-            cp2:{x:p1.x+2/3*(c.x-p1.x),y:p1.y+2/3*(c.y-p1.y)}
-        };
-    }
 
     // punto-en-poligono casi nunca detectaba clics dentro de la figura.
     function figureAPolilineaGrande(figure, samplesPerCurve = 15) {

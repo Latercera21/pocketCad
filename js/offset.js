@@ -24,6 +24,7 @@
         if (!offsetDirMode) offsetDistModeOff();
         offsetDirMode = !offsetDirMode;
         document.getElementById('offsetDirBtn').classList.toggle('on', offsetDirMode);
+        showActiveLabel(offsetDirMode ? 'Dir: elige X o Y y toca un vértice' : (MODE_LABELS[mode] || mode));
         document.getElementById('offsetAxisButtons').style.display = offsetDirMode ? 'inline-flex' : 'none';
         if(!offsetDirMode){
             offsetArmedAxis = null;
@@ -43,6 +44,7 @@
         if (!offsetDistMode) offsetDirModeOff();
         offsetDistMode = !offsetDistMode;
         document.getElementById('offsetDistBtn').classList.toggle('on', offsetDistMode);
+        showActiveLabel(offsetDistMode ? 'Medida: pon cm y toca un lado' : (MODE_LABELS[mode] || mode));
         document.getElementById('offsetDistButtons').style.display = offsetDistMode ? 'inline-flex' : 'none';
         if(!offsetDistMode){ offsetDistAvgArmed=false; document.getElementById('offsetDistAvgBtn').classList.remove('on'); }
         redrawAll();
@@ -212,18 +214,6 @@
         redrawAll();
     }
 
-    function applyTallasDelta(){
-        if (!selectedVertex) { showModal({title:'Error', body:'Primero toca el vértice al que le quieres dar su propia medida.', buttons:[{label:'OK'}]}); return; }
-        const dx=parseFloat(String(document.getElementById('tallasDX').value).replace(',','.'));
-        const dy=parseFloat(String(document.getElementById('tallasDY').value).replace(',','.'));
-        const key = selectedVertex.figureIndex+'_'+selectedVertex.vertexIndex;
-        // Un campo vacío = ese eje sigue el cálculo normal de la talla; un número (también 0) lo fija para ESE vértice.
-        if (isNaN(dx) && isNaN(dy)) delete offsetVertexDelta[key];
-        else offsetVertexDelta[key] = {x: isNaN(dx) ? null : dx*PX_PER_CM, y: isNaN(dy) ? null : dy*PX_PER_CM};
-        if (offsetEdges.length===0 && Object.keys(offsetVertexDelta).length===0) discardOffsetRef();
-        updateTallasCoordReadout();
-        redrawAll();
-    }
 
  //unfildfigureinplace fin
 
@@ -1876,13 +1866,14 @@
         g('stitchAddBtn').classList.toggle('on', stitchMode && stitchSub==='add');
         g('stitchDelBtn').classList.toggle('on', stitchMode && stitchSub==='del');
         ['offsetDirBtn','offsetDistBtn','offsetValue','offsetOkBtn'].forEach(id => { g(id).style.display = stitchMode ? 'none' : ''; });
+        if (mode==='costura') g('offsetDistBtn').style.display = 'none';
     }
 
     function stitchLabel(){
         if (stitchSub==='add') {
-            showActiveLabel('Líneas de costura: toca los lados, pon la distancia (+ adentro, − afuera, 0 sobre el lado), ✓' + (stitchSel.length ? '  (' + stitchSel.length + ' lado/s)' : ''));
+            showActiveLabel('Costura: toca lados, pon cm (+ adentro, − afuera), ✓' + (stitchSel.length ? '  (' + stitchSel.length + ' lado/s)' : ''));
         } else {
-            showActiveLabel('Líneas de costura: toca las líneas punteadas a quitar, ✓' + (stitchSel.length ? '  (' + stitchSel.length + ')' : ''));
+            showActiveLabel('Costura: toca las punteadas a quitar, ✓' + (stitchSel.length ? '  (' + stitchSel.length + ')' : ''));
         }
     }
 

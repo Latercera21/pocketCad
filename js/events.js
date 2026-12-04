@@ -133,7 +133,7 @@
     if(e.touches.length<2){pinchStartDist=null;pinchLastCx=null;pinchLastCy=null;}
     if(e.touches.length===0){
         if(dragData && dragData.type==='autoBox'){ autoBoxEnd(); return; }
-        if(dragData && dragData.type==='rotateTap'){ rotateTapEnd(); return; }
+        if(dragData && dragData.type==='rotFree'){ rotFreeEnd(); return; }
         if(mode==='move' && moveScaleActive){ moveScaleEnd(); return; }
         if(mode==='curve' && curveDrawActive && dragData && (dragData.type==='curveDraw' || dragData.type==='curveDrawMove')){
             commitCurveDraw();
@@ -148,7 +148,7 @@
             if(snapEnabled) end = applySnap(end.x, end.y, -1, -1);
             if(lineStartPoint && Math.hypot(end.x-lineStartPoint.x, end.y-lineStartPoint.y) > 2/viewScale){
                 saveState();
-                figures.push(createLine(lineStartPoint, end));
+                { const nl = createLine(lineStartPoint, end); if (lineColor) nl.userColor = lineColor; figures.push(nl); }
             }
             lineStartPoint = null;
             dragData = null;
@@ -185,7 +185,7 @@
         e.preventDefault();
         isPanning=false;
         if(dragData && dragData.type==='autoBox'){ autoBoxEnd(); return; }
-        if(dragData && dragData.type==='rotateTap'){ rotateTapEnd(); return; }
+        if(dragData && dragData.type==='rotFree'){ rotFreeEnd(); return; }
         if(mode==='move' && moveScaleActive){ moveScaleEnd(); return; }
         if(mode==='curve' && curveDrawActive && dragData && (dragData.type==='curveDraw' || dragData.type==='curveDrawMove')){
             commitCurveDraw();
@@ -197,7 +197,7 @@
             if(snapEnabled) end = applySnap(end.x, end.y, -1, -1);
             if(lineStartPoint && Math.hypot(end.x-lineStartPoint.x, end.y-lineStartPoint.y) > 2/viewScale){
                 saveState();
-                figures.push(createLine(lineStartPoint, end));
+                { const nl = createLine(lineStartPoint, end); if (lineColor) nl.userColor = lineColor; figures.push(nl); }
             }
             lineStartPoint = null;
             dragData = null;
@@ -225,6 +225,7 @@
         if(mode==='bg'){ bgDown(wx,wy); return; }
         if(autoBoxEligible(wx,wy)){ autoBoxDown(wx,wy); return; }
 
+        if(mode==='create' && colorToolActive){ figColorTap(wx, wy); return; }
         if(mode==='create'){
             pendingCreatePos = {x: wx, y: wy};
             if (document.getElementById('createCircleBtn').classList.contains('on')) applyCreateCircle();
@@ -241,9 +242,17 @@
                 }
                 return;
             }
+            if (lineStretchMode) {
+                if (lineStretchSel && figures[lineStretchSel.figureIndex] && startStretchDrag(lineStretchSel, wx, wy)) return;
+                const ne = findNearestEdge(wx, wy, true);
+                lineStretchSel = ne ? {figureIndex:ne.figureIndex, edgeIndex:ne.edgeIndex} : null;
+                redrawAll();
+                return;
+            }
             let start = {x: wx, y: wy};
             if (snapEnabled) start = applySnap(wx, wy, -1, -1);
             lineStartPoint = start;
+            lineAnchor = {x:start.x, y:start.y};
             dragData = {type: 'line', currentPoint: {x: start.x, y: start.y}};
             redrawAll();
         }
@@ -317,6 +326,7 @@
         }
 //---------
         else if(mode==='curve'){
+            if(curveStraightenActive){ straightenTap(wx,wy); return; }
             if(joinActive){ joinHandleTap(wx,wy); return; }
             if(curveDrawActive){
                 // Dibujar seguido: arrastre por punto, igual que rectas -se ve la curva
@@ -400,41 +410,7 @@
         else if(mode==='resize'){
             // Si el modo estirar manual está activo y hay exactamente una arista seleccionada,
             // un clic cerca de uno de sus vértices inicia el arrastre de estirado.
-            if(resizeStretchMode && resizeEdges.length===1){
-                const se=resizeEdges[0];
-                const fig=figures[se.figureIndex];
-                const edge=fig.edges[se.edgeIndex];
-                const a=fig.vertices[edge.start], b=fig.vertices[edge.end];
-                const dA=Math.hypot(wx-a.x,wy-a.y), dB=Math.hypot(wx-b.x,wy-b.y);
-                const thr=20/viewScale;
-                if(Math.min(dA,dB)<thr && !fig.locked){
-                    const moveVi = dA<dB ? edge.start : edge.end;
-                    const anchorVi = dA<dB ? edge.end : edge.start;
-                    const anchor = fig.vertices[anchorVi];
-                    const origV = fig.vertices[moveVi];
-                    const ddx=origV.x-anchor.x, ddy=origV.y-anchor.y;
-                    const len=Math.hypot(ddx,ddy)||1;
-                    const touching = [];
-                    fig.edges.forEach(e=>{
-                        if(e.start!==moveVi && e.end!==moveVi) return;
-                        const eAnchorVi = e.start===moveVi ? e.end : e.start;
-                        const eAnchor = fig.vertices[eAnchorVi];
-                        touching.push({
-                            ref:e,
-                            anchor:{x:eAnchor.x,y:eAnchor.y},
-                            controlX:e.controlX, controlY:e.controlY,
-                            control2X:e.control2X, control2Y:e.control2Y
-                        });
-                    });
-                    saveState();
-                    dragData={type:'resizeStretch', figureIndex:se.figureIndex, vertexIndex:moveVi,
-                        origVertex:{x:origV.x,y:origV.y},
-                        stretchAnchor:{x:anchor.x,y:anchor.y}, stretchDir:{x:ddx/len,y:ddy/len},
-                        touching};
-                    redrawAll();
-                    return;
-                }
-            }
+            if(resizeStretchMode && resizeEdges.length===1 && startStretchDrag(resizeEdges[0], wx, wy)) return;
             const ne=findNearestEdge(wx,wy,true);
             if(ne){
                 const group = resizeChainMode ? getHardChain(figures[ne.figureIndex], ne.edgeIndex) : [ne.edgeIndex];
@@ -460,6 +436,7 @@
         }      
 
         else if(mode==='costura' || mode==='tallas'){
+            if(mode==='tallas' && sizeToolActive){ sizeTap(wx,wy); return; }
             if(mode==='costura' && stitchMode){ stitchTap(wx,wy); return; }
             if(mode==='tallas' && tallasCoordActive){
                 // Solo vértices de los lados elegidos para graduar (el vértice recibe su propio ΔX/ΔY por talla)
@@ -621,35 +598,7 @@
             dartHandleDown(wx, wy);
         }
         else if(mode==='rotate'){
-            if (rotateBaseMode) {
-                const ne = findNearestEdge(wx, wy);
-                if (ne) { rotateBaseEdge = {fi:ne.figureIndex, ei:ne.edgeIndex}; syncRotateBaseUI(); redrawAll(); }
-                return;
-            }
-            if (rotateAlignMode) { rotateAlignTap(wx, wy); return; }
-            if (rotatePivotMode) {
-                const nv = findNearestVertex(wx, wy);
-                if (nv) {
-                    if (rotatePivot === null || (rotateActiveFigure!==null && nv.figureIndex===rotateActiveFigure)) {
-                        // fija el pivote sobre la figura activa (o la que se toque primero)
-                        rotateActiveFigure = nv.figureIndex;
-                        rotatePivot = {figureIndex: nv.figureIndex, vertexIndex: nv.vertexIndex};
-                    } else if (rotateActiveFigure!==null && nv.figureIndex!==rotateActiveFigure) {
-                        // toque en OTRA figura: pega (traslada) el pivote a ese vértice
-                        saveState();
-                        const pv = figures[rotatePivot.figureIndex].vertices[rotatePivot.vertexIndex];
-                        const target = figures[nv.figureIndex].vertices[nv.vertexIndex];
-                        translateFigure(rotateActiveFigure, target.x-pv.x, target.y-pv.y);
-                    }
-                    redrawAll();
-                }
-                return;
-            }
-            const fi=findClickedFigure(wx,wy);
-            if(fi!==-1){
-                // arrastrar sin soltar = mover; tocar y soltar sin mover = rotar (se decide al soltar)
-                dragData={type:'rotateTap', figureIndex:fi, startX:wx, startY:wy};
-            }
+            rotateDown(wx,wy);
         }
         else if(mode==='duplicate'){
             const fi=findClickedFigure(wx,wy);if(fi!==-1){saveState();duplicateFigure(fi);redrawAll();}
@@ -673,11 +622,7 @@
         const wx=pos.x,wy=pos.y;
 
         if(dragData && dragData.type==='autoBox'){ autoBoxMove(wx,wy); return; }
-        if(dragData && dragData.type==='rotateTap'){
-            if(Math.hypot(wx-dragData.startX, wy-dragData.startY) < 8/viewScale) return;     // aún es un toque
-            saveState();
-            dragData={type:'figure', figureIndex:dragData.figureIndex, startX:dragData.startX, startY:dragData.startY};   // ya es un arrastre: mover
-        }
+        if(dragData && dragData.type==='rotFree'){ rotFreeMove(wx,wy); return; }
         if(mode==='bg'){ bgMove(wx,wy); return; }
         if(mode==='dart'){ dartHandleMove(wx,wy); return; }
         if(mode==='move' && moveScaleActive){ moveScaleMove(wx,wy); return; }

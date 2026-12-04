@@ -196,32 +196,24 @@
         return A/2;
     }
 
-    // ---------- CREAR (la figura CRECE) ----------
-    // Modelo "abrir la pinza" (como se hace a mano): se corta el contorno en C, se traza la línea
-    // de corte hacia adentro hasta el lado opuesto Q, y la parte de contorno C→Q se DESPLAZA
-    // el ancho w de la boca a lo largo de la tangente. Resultado:
-    //   - la figura crece w en esa dirección (los lados vecinos conservan su largo),
-    //   - la boca queda perpendicular al contorno y la punta en su eje -> las dos patas miden IGUAL,
-    //   - el lado opuesto (Q) se alarga w, igual que al hacerlo a mano.
-    // Por defecto se mueve el trozo más pequeño (el grande queda quieto); ⇄ invierte.
-    // Patas de la pinza A→punta→B. bulgePx = flecha máxima (px): 0 = rectas; + = abombadas hacia
-    // afuera (convexas); − = hacia adentro. Las dos patas son espejo, así que miden IGUAL.
-    function dartLegs(A, apex, B, bulgePx) {
-        if (!bulgePx || Math.abs(bulgePx) < 0.01) return [dartLine(), dartLine()];
+
+    // Patas con la línea central (eje) curvada: las dos patas se curvan hacia el mismo lado y la 2.ª se ajusta
+    // para medir EXACTAMENTE lo mismo que la 1.ª (así se puede coser).
+    function dartLegs(A, apex, B, bend) {
+        if (!bend || Math.abs(bend) < 0.01) return [dartLine(), dartLine()];
         const M0 = {x:(A.x+B.x)/2, y:(A.y+B.y)/2};
-        const ax = apex.x-M0.x, ay = apex.y-M0.y, al = Math.hypot(ax, ay) || 1;
-        const axu = {x:ax/al, y:ay/al};
-        const mk = (P, Q) => {
-            const dx = Q.x-P.x, dy = Q.y-P.y, L = Math.hypot(dx, dy) || 1;
-            const u = {x:-dy/L, y:dx/L};
-            const m = {x:(P.x+Q.x)/2, y:(P.y+Q.y)/2};
-            const rx = m.x-M0.x, ry = m.y-M0.y, along = rx*axu.x + ry*axu.y;
-            const lat = {x:rx-axu.x*along, y:ry-axu.y*along};
-            const s = (u.x*lat.x + u.y*lat.y) >= 0 ? 1 : -1;
-            const k = 2*bulgePx*s;                       // en una cuadrática la flecha es la mitad del desvío del control
-            return {kind:'quad', c1:{x:m.x+u.x*k, y:m.y+u.y*k}, c2:null};
-        };
-        return [mk(A, apex), mk(apex, B)];
+        const ul = Math.hypot(apex.x-M0.x, apex.y-M0.y) || 1;
+        const n = {x:-(apex.y-M0.y)/ul, y:(apex.x-M0.x)/ul};
+        const m1 = {x:(A.x+apex.x)/2, y:(A.y+apex.y)/2}, m2 = {x:(apex.x+B.x)/2, y:(apex.y+B.y)/2};
+        const q = (P, C, Q) => dartEdgeLen(P, {kind:'quad', c1:C, c2:null}, Q);
+        const k1 = 2*bend, c1 = {x:m1.x+n.x*k1, y:m1.y+n.y*k1}, L1 = q(A, c1, apex);
+        const at = k => ({x:m2.x+n.x*k, y:m2.y+n.y*k});
+        let bk = k1, bd = Infinity;
+        const span = Math.abs(k1) * 0.8;
+        for (let i = -60; i <= 60; i++) { const k = k1 + span*i/60, d = Math.abs(q(apex, at(k), B) - L1); if (d < bd) { bd = d; bk = k; } }
+        const k0 = bk, sp2 = span/60;
+        for (let i = -40; i <= 40; i++) { const k = k0 + sp2*i/40, d = Math.abs(q(apex, at(k), B) - L1); if (d < bd) { bd = d; bk = k; } }
+        return [{kind:'quad', c1:c1, c2:null}, {kind:'quad', c1:at(bk), c2:null}];
     }
 
     function dartNum(id, def) {
@@ -275,10 +267,12 @@
     }
 
     // Primer corte del rayo C + τ·N con el contorno (τ > 1px). Devuelve {k,t,tau} o null.
-    function dartRayHit(cyc, C, N) {
+    function dartRayHit(cyc, C, N, edgeFilter, prefer) {
         const n = cyc.verts.length, S = 24;
         let best = null;
+        const better = (tau) => !best || (prefer != null ? Math.abs(tau - prefer) < Math.abs(best.tau - prefer) : tau < best.tau);
         for (let k = 0; k < n; k++) {
+            if (edgeFilter && !edgeFilter(k)) continue;
             const a = cyc.verts[k], b = cyc.verts[(k+1) % n], oe = cyc.edges[k];
             let pr = a;
             for (let i = 1; i <= S; i++) {
@@ -289,7 +283,7 @@
                     const qx = pr.x - C.x, qy = pr.y - C.y;
                     const tau = (qx*sy - qy*sx) / den;
                     const u = (qx*N.y - qy*N.x) / den;
-                    if (tau > 1 && u >= 0 && u <= 1 && (!best || tau < best.tau)) best = {k, t:(i-1+u)/S, tau};
+                    if (tau > 1 && u >= 0 && u <= 1 && better(tau)) best = {k, t:(i-1+u)/S, tau, x:C.x+N.x*tau, y:C.y+N.y*tau};
                 }
                 pr = p;
             }
@@ -301,8 +295,7 @@
     function dartCreateOne(cyc, wx, wy, wPx, dPx, bulgePx) {
         const n = cyc.verts.length;
         const nr = dartNearest(cyc, wx, wy);
-        const c0 = dartAdvance(cyc, nr.k, nr.t, -wPx/2);
-        if (!c0) return {err:'No se pudo ubicar la pinza aquí'};
+        const c0 = {k:nr.k, t:nr.t};      // el corte pasa EXACTO por el punto tocado (o su vértice con snap)
         const T = dartTangent(cyc, c0.k, c0.t);
         const Cpt = dartBez(cyc.verts[c0.k], cyc.edges[c0.k], cyc.verts[(c0.k+1) % n], c0.t);
         const area = dartCycleArea(cyc);
@@ -336,13 +329,16 @@
         for (let j = 0; j < ch1.length-1; j++) { const i = ch1[j]; movedLen += dartEdgeLen(w2.verts[i], w2.edges[i], w2.verts[(i+1) % nn]); }
         for (let j = 0; j < ch2.length-1; j++) { const i = ch2[j]; fixedLen += dartEdgeLen(w2.verts[i], w2.edges[i], w2.verts[(i+1) % nn]); }
 
-        const wv = {x:T.x*wPx, y:T.y*wPx};
+        // El ancho se reparte mitad y mitad: un lado se corre +w/2 y el otro -w/2, así la pinza queda centrada en el punto
+        const wv = {x:T.x*wPx/2, y:T.y*wPx/2};
         const mv = p => ({x:p.x+wv.x, y:p.y+wv.y});
+        const mv2 = p => ({x:p.x-wv.x, y:p.y-wv.y});
         const trEdge = oe => dartRotEdge(oe, mv);               // trasladar controles (misma función de mapeo)
+        const trEdge2 = oe => dartRotEdge(oe, mv2);
         const V = w2.verts, E = w2.edges;
         const Cv = V[ic];
-        const A = {x:Cv.x, y:Cv.y}, B = mv(Cv);
-        const apex = {x:(A.x+B.x)/2 + N.x*dPx, y:(A.y+B.y)/2 + N.y*dPx};
+        const A = mv2(Cv), B = mv(Cv);
+        const apex = {x:Cv.x + N.x*dPx, y:Cv.y + N.y*dPx};
         const outV = [], outE = [];
         const legs = dartLegs(A, apex, B, bulgePx);
         outV.push(dartMkV(A.x, A.y, true, false));  outE.push(legs[0]);         // A → punta
@@ -355,9 +351,56 @@
         outE.push(dartLine());                                                  // Q+w → Q
         for (let j = 0; j < ch2.length-1; j++) {
             const v = dartCopyV(V[ch2[j]]); if (j === 0) v.hardCorner = true;
-            outV.push(v); outE.push(E[ch2[j]]);
+            const pv = mv2(v); v.x = pv.x; v.y = pv.y;
+            outV.push(v); outE.push(trEdge2(E[ch2[j]]));
         }
         return {cyc:{verts:outV, edges:outE}, A, B, apex, wPx, dPx, movedLen, fixedLen};
+    }
+
+    // CREAR con la lógica del corte: solo se saca la cuña A→punta→B del contorno. NADA se desplaza ni se deforma;
+    // los demás lados quedan exactamente como estaban.
+    function dartCreateNotch(cyc0, wx, wy, wPx, dPx, bend) {
+        const nr = dartNearest(cyc0, wx, wy);
+        if (!nr) return {err:'Toca un punto del contorno'};
+        const a0 = dartAdvance(cyc0, nr.k, nr.t, -wPx/2);
+        if (!a0) return {err:'No se pudo ubicar la pinza aquí'};
+        const cyc = dartRotateCycle(cyc0, a0.k);            // A queda en la arista 0
+        const n = cyc.verts.length;
+        const b = dartAdvance(cyc, 0, a0.t, wPx);
+        const m = dartAdvance(cyc, 0, a0.t, wPx/2);
+        if (!b || !m || b.k + b.t <= a0.t) return {err:'La pinza no cabe en este lado'};
+        const pt = (kk, tt) => dartBez(cyc.verts[kk], cyc.edges[kk], cyc.verts[(kk+1) % n], tt);
+        const A = pt(0, a0.t), B = pt(b.k, b.t), Mp = pt(m.k, m.t);
+        const T = dartTangent(cyc, m.k, m.t);
+        const N = dartCycleArea(cyc) > 0 ? {x:-T.y, y:T.x} : {x:T.y, y:-T.x};     // hacia el interior
+        const mid = {x:(A.x+B.x)/2, y:(A.y+B.y)/2};
+        const hit = dartRayHit(cyc, mid, N);
+        if (hit && dPx >= hit.tau - 1) return {err:'La pinza es más profunda que el molde en este punto'};
+        const apex = {x:mid.x + N.x*dPx, y:mid.y + N.y*dPx};
+
+        const w2 = {verts: cyc.verts.map(dartCopyV), edges: cyc.edges.slice()};
+        const first = dartInsertPoint(w2, b.k, b.t);
+        let iB = first.idx;
+        let t2 = a0.t;
+        if (first.added && b.k === 0) t2 = a0.t / b.t;
+        const second = dartInsertPoint(w2, 0, t2);
+        const iA = second.idx;
+        if (second.added && second.idx <= iB) iB++;
+        const nn = w2.verts.length;
+        if (iA === iB) return {err:'Pinza demasiado angosta'};
+        const V = w2.verts, E = w2.edges;
+        const legs = dartLegs(A, apex, B, bend);
+        const outV = [dartMkV(A.x, A.y, true, false), dartMkV(apex.x, apex.y, true, true), dartMkV(B.x, B.y, true, false)];
+        const outE = [legs[0], legs[1]];
+        let i = iB, guard = 0;
+        for (;;) {
+            outE.push(E[i]);
+            const nx = (i+1) % nn;
+            if (nx === iA || guard++ > nn) break;
+            outV.push(dartCopyV(V[nx])); i = nx;
+        }
+        if (outV.length !== outE.length) return {err:'No se pudo crear la pinza aquí'};
+        return {cyc:{verts:outV, edges:outE}, A, B, apex, wPx, dPx};
     }
 
     // Devuelve null (sin figura cerca), {err} o {fi, cyc, A, B, apex, wPx, dPx}
@@ -375,15 +418,9 @@
         if (!best) return null;
         if (!(wCm > 0) || !(dCm > 0)) return {err:'Ingresa profundidad y ancho (cm)'};
         const wPx = wCm*PX_PER_CM, dPx = dCm*PX_PER_CM;
-        const bulgePx = dartNum('dartCurve', 0) * PX_PER_CM;
-        let r = dartCreateOne(best.cyc, wx, wy, wPx, dPx, bulgePx);
+        const bulgePx = dartBend;
+        const r = dartAddWidth ? dartCreateOne(best.cyc, wx, wy, wPx, dPx, bulgePx) : dartCreateNotch(best.cyc, wx, wy, wPx, dPx, bulgePx);
         if (r.err) return r;
-        // por defecto se mueve el trozo más pequeño; ⇄ lo invierte
-        const reverse = dartFlip ? (r.movedLen <= r.fixedLen) : (r.movedLen > r.fixedLen);
-        if (reverse) {
-            const r2 = dartCreateOne(dartReverse(best.cyc), wx, wy, wPx, dPx, bulgePx);
-            if (!r2.err) r = r2;
-        }
         r.fi = best.fi;
         return r;
     }
@@ -395,7 +432,7 @@
         if (!r || r.err) { showModal({title:'Pinza', body:(r && r.err) || 'Toca un punto del contorno de un molde.', buttons:[{label:'OK'}]}); return; }
         saveState();
         figures[r.fi] = keepUid(dartCycleToFigure(r.cyc, figures[r.fi]), figures[r.fi]);
-        dartHover = null;
+        dartHover = null; dartBend = 0; dartHandle = null;
         redrawAll();
     }
 
@@ -435,7 +472,20 @@
         if (Math.hypot(w.x, w.y) < 1e-6 || Math.hypot(u.x, u.y) < 1e-6) return {err:'Pinza degenerada'};
         const phi = Math.atan2(w.x*u.y - w.y*u.x, w.x*u.x + w.y*u.y);   // de B hacia A
         if (Math.abs(phi) < 1e-3) return {err:'Esta pinza no tiene abertura'};
-        const near = dartNearest(cyc, dest.x, dest.y, k => k >= 1 && k <= n-2);
+        const f = Math.max(0, Math.min(1, pct/100));
+        if (f <= 0) return {err:'El porcentaje debe ser mayor que 0'};
+        const ang = phi * f, cs = Math.cos(ang), sn = Math.sin(ang);
+        const rot = p => ({x: apex.x + (p.x-apex.x)*cs - (p.y-apex.y)*sn, y: apex.y + (p.x-apex.x)*sn + (p.y-apex.y)*cs});
+
+        // El punto elegido es el CENTRO de la abertura nueva: el labio fijo (D) queda a −ang/2 de esa dirección
+        // y el labio que gira (D') a +ang/2, así la línea central apunta justo al punto elegido.
+        let destD = dest;
+        {
+            const dirD = Math.atan2(dest.y-apex.y, dest.x-apex.x) - ang/2;
+            const hit = dartRayHit(cyc, apex, {x:Math.cos(dirD), y:Math.sin(dirD)}, k => k >= 1 && k <= n-2, Math.hypot(dest.x-apex.x, dest.y-apex.y));
+            if (hit) destD = {x:hit.x, y:hit.y};
+        }
+        const near = dartNearest(cyc, destD.x, destD.y, k => k >= 1 && k <= n-2);
         if (!near) return null;
 
         // ¿cae sobre un vértice existente? (con snap, tolerancia más grande)
@@ -458,16 +508,25 @@
         for (let i = 1; i < m; i++) per1 += dartEdgeLen(verts[i], edges[i], verts[i+1]);
         for (let i = m; i <= n-2; i++) per2 += dartEdgeLen(verts[i], edges[i], verts[i+1]);
 
-        const f = Math.max(0, Math.min(1, pct/100));
-        if (f <= 0) return {err:'El porcentaje debe ser mayor que 0'};
-        const ang = phi * f, cs = Math.cos(ang), sn = Math.sin(ang);
-        const rot = p => ({x: apex.x + (p.x-apex.x)*cs - (p.y-apex.y)*sn, y: apex.y + (p.x-apex.x)*sn + (p.y-apex.y)*cs});
         const rotV = (v, hard) => { const q = rot(v); return dartMkV(q.x, q.y, hard || v.hardCorner, v.dartApex); };
 
         const D = verts[m];
         const Dp = rot(D);
         const apex2 = dartMkV(apex.x, apex.y, true, true);
-        const newLegs = dartLegs(Dp, apex, D, dartNum('dartCurve', 0) * PX_PER_CM);
+        // línea de corte apex→D (curvable): el labio fijo es la curva y el labio que gira es la misma curva rotada
+        // → las dos patas miden exactamente igual
+        // eje (línea central del corte) = apex → punto medio de la abertura; si se curva, los dos labios son la misma curva
+        const Mx = {x:(D.x+Dp.x)/2, y:(D.y+Dp.y)/2};
+        const axv = {x:Mx.x-apex.x, y:Mx.y-apex.y}, al = Math.hypot(axv.x, axv.y) || 1;
+        const nrm = {x:-axv.y/al, y:axv.x/al}, mid = {x:(apex.x+Mx.x)/2, y:(apex.y+Mx.y)/2};
+        let newLegs, cutC = null, axisC = null;
+        if (Math.abs(dartBend) > 0.01) {
+            axisC = {x:mid.x + nrm.x*2*dartBend, y:mid.y + nrm.y*2*dartBend};
+            const hc = Math.cos(ang/2) || 1e-6, ch = Math.cos(-ang/2), sh = Math.sin(-ang/2);
+            cutC = (() => { const dx = (axisC.x-apex.x)/hc, dy = (axisC.y-apex.y)/hc; return {x:apex.x + dx*ch - dy*sh, y:apex.y + dx*sh + dy*ch}; })();
+            newLegs = [{kind:'quad', c1:rot(cutC), c2:null}, {kind:'quad', c1:cutC, c2:null}];
+        } else newLegs = [dartLine(), dartLine()];
+        const handle = {x:mid.x + nrm.x*dartBend, y:mid.y + nrm.y*dartBend};
         const Dfix = dartMkV(D.x, D.y, true, false);
         const Dmov = dartMkV(Dp.x, Dp.y, true, false);
         const movedEdges = [];
@@ -511,7 +570,7 @@
             outE.push(newLegs[0], newLegs[1]);
             for (let i = m; i <= n-1; i++) outE.push(edges[i]);
         }
-        return {cyc:{verts:outV, edges:outE}, apex, Dp, D, ang:Math.abs(ang), per1, per2};
+        return {cyc:{verts:outV, edges:outE}, apex, Dp, D, ang:Math.abs(ang), per1, per2, cutC, axisC, Mx, handle, nrm, mid};
     }
 
     // Por defecto gira el trozo más pequeño y el grande (la base) queda quieto; ⇄ lo invierte.
@@ -538,16 +597,43 @@
         if (!r || r.err) { showModal({title:'Pinza', body:(r && r.err) || 'Destino no válido.', buttons:[{label:'OK'}]}); return; }
         saveState();
         figures[dartApexSel.fi] = keepUid(dartCycleToFigure(r.cyc, figures[dartApexSel.fi]), figures[dartApexSel.fi]);
-        dartApexSel = null; dartDest = null;
+        dartApexSel = null; dartDest = null; dartBend = 0; dartHandle = null;
         redrawAll();
+    }
+
+    // ---------- snap de la pinza ----------
+    // Con Snap activo, el punto tocado (centro de la abertura al crear, o borde destino al transformar)
+    // se pega al vértice visible más cercano de una pieza cerrada, para ubicar la pinza justo sobre un punto.
+    let dartSnapHit = null;
+    function dartSnapPt(wx, wy) {
+        dartSnapHit = null;
+        if (!snapEnabled) return {x:wx, y:wy};
+        const thr = getSnapThreshold() * 1.5;
+        let bd = thr, best = null;
+        figures.forEach(f => {
+            if (!f.closed || f.locked) return;
+            f.vertices.forEach((v, vi) => {
+                if (!snapVertexAllowed(f, vi)) return;
+                const d = Math.hypot(v.x-wx, v.y-wy);
+                if (d < bd) { bd = d; best = v; }
+            });
+        });
+        if (!best) return {x:wx, y:wy};
+        dartSnapHit = {x:best.x, y:best.y};
+        return {x:best.x, y:best.y};
     }
 
     // ---------- interacción ----------
     function dartHandleDown(wx, wy) {
         if (!dartXformActive) {
-            dartHover = {x:wx, y:wy};
+            if (dartHover && dartHandle && Math.hypot(wx-dartHandle.x, wy-dartHandle.y) < 18/viewScale) { dragData = {type:'dartBend'}; return; }
+            dartHover = dartSnapPt(wx, wy);
             dragData = {type:'dartPlace'};
             redrawAll();
+            return;
+        }
+        if (dartApexSel && dartDest && dartHandle && Math.hypot(wx-dartHandle.x, wy-dartHandle.y) < 18/viewScale) {
+            dragData = {type:'dartBend'};
             return;
         }
         const nv = findNearestVertex(wx, wy);
@@ -557,34 +643,56 @@
                 const pos = cyc.order.indexOf(nv.vertexIndex);
                 if (pos >= 0 && dartIsApexCandidate(cyc, pos)) {
                     dartApexSel = {fi:nv.figureIndex, vi:nv.vertexIndex};
-                    dartDest = null;
+                    dartDest = null; dartBend = 0; dartHandle = null;
                     dragData = {type:'dartDrag'};
                     redrawAll();
                     return;
                 }
             }
         }
-        if (dartApexSel) { dartDest = {x:wx, y:wy}; dragData = {type:'dartDrag'}; }
+        if (dartApexSel) { dartDest = dartSnapPt(wx, wy); dragData = {type:'dartDrag'}; }
         redrawAll();
     }
 
     function dartHandleMove(wx, wy) {
-        if (!dartXformActive) { dartHover = {x:wx, y:wy}; redrawAll(); return; }
-        if (dragData && dragData.type === 'dartDrag' && dartApexSel) { dartDest = {x:wx, y:wy}; redrawAll(); }
+        if (dragData && dragData.type === 'dartBend' && dartLast) {
+            const L = dartLast;
+            dartBend = (wx-L.mid.x)*L.nrm.x + (wy-L.mid.y)*L.nrm.y;
+            redrawAll(); return;
+        }
+        if (!dartXformActive) { if (dragData && dragData.type === 'dartPlace') { dartHover = dartSnapPt(wx, wy); redrawAll(); } return; }
+        if (dragData && dragData.type === 'dartDrag' && dartApexSel) { dartDest = dartSnapPt(wx, wy); dartBend = 0; redrawAll(); }
     }
 
     // ---------- UI ----------
     function dartPanelSync() {
         document.getElementById('dartXformBtn').classList.toggle('on', dartXformActive);
+        document.getElementById('dartCreateBtn').classList.toggle('on', !dartXformActive);
         document.getElementById('dartCreateInputs').style.display = dartXformActive ? 'none' : 'inline-flex';
         document.getElementById('dartXformInputs').style.display = dartXformActive ? 'inline-flex' : 'none';
         document.getElementById('dartFlipBtn').classList.toggle('on', dartFlip);
-        document.getElementById('dartFlipBtn2').classList.toggle('on', dartFlip);
+        document.getElementById('dartAddBtn').classList.toggle('on', dartAddWidth);
     }
 
     function toggleDartTransform() {
-        dartXformActive = !dartXformActive;
-        dartApexSel = null; dartDest = null; dartHover = null; dragData = null;
+        dartXformActive = true;
+        dartApexSel = null; dartDest = null; dartHover = null; dartBend = 0; dartHandle = null; dragData = null;
+        dartPanelSync();
+        redrawAll();
+    }
+
+    function toggleDartCreate() {
+        dartXformActive = false;
+        dartApexSel = null; dartDest = null; dartHover = null; dartBend = 0; dartHandle = null; dragData = null;
+        dartPanelSync();
+        redrawAll();
+    }
+
+    // ⇔ Sumar: la pinza agrega su ancho al molde (un lado se desplaza el ancho de la pinza) en vez de quitar la cuña
+    let dartAddWidth = false;
+    function toggleDartAddWidth() {
+        dartAddWidth = !dartAddWidth;
+        dartHover = null; dartBend = 0; dartHandle = null;
         dartPanelSync();
         redrawAll();
     }
@@ -596,14 +704,14 @@
     }
 
     function resetDartState() {
-        dartXformActive = false; dartApexSel = null; dartDest = null; dartHover = null; dartFlip = false;
+        dartXformActive = true; dartApexSel = null; dartDest = null; dartHover = null; dartFlip = false; dartBend = 0; dartHandle = null; dartAddWidth = false;
         dartPanelSync();
     }
 
     // ---------- dibujo ----------
     function dartStatus(msg) {
         const el = document.getElementById('activeModeLabel');
-        const txt = msg || (dartXformActive ? 'Pinza → Transformar' : MODE_LABELS.dart);
+        const txt = msg || (dartXformActive ? 'Transformar: punta de la pinza → borde destino' : (dartAddWidth ? 'Crear pinza sumando ancho' : 'Crear pinza'));
         if (el.textContent !== txt) showActiveLabel(txt);
     }
 
@@ -633,6 +741,7 @@
     }
 
     function dartDrawText(txt, x, y) {
+        if (typeof T==='function') txt = T(txt);
         ctx.save();
         ctx.font = getMeasureFontSize() + 'px sans-serif';
         ctx.fillStyle = getMeasureTextColor();
@@ -644,21 +753,44 @@
     function drawDartPreview() {
         const dark = document.body.classList.contains('dark');
         const col = dark ? '#ffd54f' : '#e65100';
+        if (snapEnabled && dartSnapHit && (dartHover || dartDest)) {
+            ctx.save(); ctx.beginPath(); ctx.arc(dartSnapHit.x, dartSnapHit.y, 9/viewScale, 0, Math.PI*2);
+            ctx.lineWidth = 1.6/viewScale; ctx.strokeStyle = '#e5534b'; ctx.stroke(); ctx.restore();
+        }
 
+        dartHandle = null;
         if (!dartXformActive) {
-            if (!dartHover) { dartStatus('Pinza: toca un punto del contorno'); return; }
+            if (!dartHover) { dartStatus('Crear pinza: toca un punto del contorno'); return; }
             const r = computeDartCreate(dartHover.x, dartHover.y);
             if (!r) { dartStatus('Pinza: toca un punto del contorno'); return; }
             if (r.err) { dartStatus(r.err); return; }
             dartStatus(null);
             dartDrawCycle(r.cyc, col);
             dartDrawWedge(r.A, r.apex, r.B, col);
+            // línea central del corte (de la boca a la punta) + punto para curvarla
+            {
+                const M0 = {x:(r.A.x+r.B.x)/2, y:(r.A.y+r.B.y)/2};
+                const ul = Math.hypot(r.apex.x-M0.x, r.apex.y-M0.y) || 1;
+                const nn = {x:-(r.apex.y-M0.y)/ul, y:(r.apex.x-M0.x)/ul};
+                const md = {x:(M0.x+r.apex.x)/2, y:(M0.y+r.apex.y)/2};
+                dartLast = {mid:md, nrm:nn};
+                dartHandle = {x:md.x + nn.x*dartBend, y:md.y + nn.y*dartBend};
+                ctx.save();
+                ctx.lineWidth = 1.5/viewScale; ctx.strokeStyle = col; ctx.setLineDash([]);
+                ctx.beginPath(); ctx.moveTo(M0.x, M0.y);
+                if (Math.abs(dartBend) > 0.01) ctx.quadraticCurveTo(md.x + nn.x*2*dartBend, md.y + nn.y*2*dartBend, r.apex.x, r.apex.y); else ctx.lineTo(r.apex.x, r.apex.y);
+                ctx.stroke();
+                ctx.beginPath(); ctx.arc(dartHandle.x, dartHandle.y, 6/viewScale, 0, Math.PI*2);
+                ctx.fillStyle = col; ctx.globalAlpha = 0.85; ctx.fill();
+                ctx.restore();
+            }
             dartDrawText(pxToCm(r.dPx).toFixed(1) + ' × ' + pxToCm(r.wPx).toFixed(1) + ' cm',
-                r.apex.x, r.apex.y - 10/viewScale);
+                r.apex.x, r.apex.y - 10/viewScale - 12/viewScale);
             return;
         }
 
         // Transformar: marcar posibles puntas de pinza
+        dartHandle = null;
         if (!dartApexSel) {
             figures.forEach(fig => {
                 if (fig.locked || !fig.closed) return;
@@ -672,7 +804,7 @@
                     ctx.restore();
                 });
             });
-            dartStatus('Toca la punta (vértice interior) de una pinza');
+            dartStatus('Toca la punta de la pinza');
             return;
         }
         const fig = figures[dartApexSel.fi];
@@ -682,16 +814,23 @@
         ctx.beginPath(); ctx.arc(av.x, av.y, 7/viewScale, 0, Math.PI*2);
         ctx.fillStyle = col; ctx.globalAlpha = 0.5; ctx.fill();
         ctx.restore();
-        if (!dartDest) { dartStatus('Arrastra hacia el contorno destino'); return; }
+        if (!dartDest) { dartStatus('Toca el borde destino'); return; }
         const r = computeDartTransformAuto(dartApexSel.fi, dartApexSel.vi, dartDest, dartPct());
         if (!r) { dartStatus(null); return; }
         if (r.err) { dartStatus(r.err); if (r.reset) { dartApexSel = null; dartDest = null; } return; }
-        dartStatus(null);
+        dartStatus('Línea central: arrastra su punto para curvar · ✓');
         dartDrawCycle(r.cyc, col);
         dartDrawWedge(r.Dp, r.apex, r.D, col);
+        dartLast = {mid:r.mid, nrm:r.nrm};
+        dartHandle = r.handle;
+        // línea de corte (donde se abrirá) + punto para curvarla
         ctx.save();
-        ctx.setLineDash([2/viewScale, 3/viewScale]); ctx.lineWidth = 1/viewScale; ctx.strokeStyle = col;
-        ctx.beginPath(); ctx.moveTo(r.apex.x, r.apex.y); ctx.lineTo(r.D.x, r.D.y); ctx.stroke();
+        ctx.lineWidth = 1.5/viewScale; ctx.strokeStyle = col; ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(r.apex.x, r.apex.y);
+        if (r.axisC) ctx.quadraticCurveTo(r.axisC.x, r.axisC.y, r.Mx.x, r.Mx.y); else ctx.lineTo(r.Mx.x, r.Mx.y);
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(r.handle.x, r.handle.y, 6/viewScale, 0, Math.PI*2);
+        ctx.fillStyle = col; ctx.globalAlpha = 0.85; ctx.fill();
         ctx.restore();
         dartDrawText((r.ang*180/Math.PI).toFixed(1) + '° · ancho ' + pxToCm(Math.hypot(r.Dp.x-r.D.x, r.Dp.y-r.D.y)).toFixed(1) + ' cm',
             (r.Dp.x + r.D.x)/2, (r.Dp.y + r.D.y)/2 - 10/viewScale);

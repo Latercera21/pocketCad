@@ -202,7 +202,7 @@
             });
             input.value=pxToCm(totalPx);
             input.disabled=true;
-            document.getElementById('resizeIndicator').textContent='Cambiar longitud';
+            document.getElementById('resizeIndicator').textContent='';
             stretchBtn.style.display='none';
             resizeStretchMode=false;
             stretchBtn.classList.remove('on');
@@ -305,6 +305,7 @@
     function joinReset() { joinActive = false; joinSrc = null; joinDst = null; joinSync(); }
 
     function toggleJoin() {
+        if (typeof curveStraightenOff==='function') curveStraightenOff();
         joinActive = !joinActive;
         joinSrc = null; joinDst = null; dragData = null;
         if (joinActive) {

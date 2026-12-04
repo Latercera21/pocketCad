@@ -356,7 +356,7 @@ function toggleSizeTool() {
     }
     sizeToolActive = on;
     document.getElementById('sizeBtn').classList.toggle('on', on);
-    showActiveLabel(on ? 'Talla: toca una pieza cerrada' : MODE_LABELS.closeShape);
+    showActiveLabel(on ? 'Talla: toca una pieza cerrada' : (MODE_LABELS[mode]||''));
     redrawAll();
 }
 
@@ -395,7 +395,7 @@ function drawPieceNames() {
         if (!(f.closed && ((showNames && f.name) || f.talla))) return;
         const c = getCentroid(f), fs = getMeasureFontSize() * 1.2, nm = showNames && f.name;
         if (nm) ctx.fillText(f.name, c.x, c.y);
-        if (f.talla) { ctx.save(); ctx.font = 'bold ' + (fs * 1.1) + 'px sans-serif'; ctx.globalAlpha = 0.85; ctx.fillText('[' + f.talla + ']', c.x, c.y + (nm ? fs * 1.4 : 0)); ctx.restore(); }
+        if (f.talla) { ctx.save(); ctx.font = 'bold ' + (fs * 1.1) + 'px sans-serif'; ctx.globalAlpha = sizeToolActive ? 0.9 : 0.3; ctx.fillText(String(f.talla), c.x, c.y + (nm ? fs * 1.4 : 0)); ctx.restore(); }
     });
     ctx.restore();
 }

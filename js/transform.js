@@ -56,33 +56,8 @@
         if (on && rotateBaseMode) toggleRotateBaseMode();
         if (on && rotatePivotMode) toggleRotatePivotMode();
         rotateAlignMode = on; rotateAlignSrc = null;
-        const b = document.getElementById('rotateAlignBtn'); if (b) b.classList.toggle('on', on);
         if (on) rotateAlignLabel(); else showActiveLabel(MODE_LABELS.rotate);
         redrawAll();
-    }
-    // devuelve true si el toque fue manejado por el compás
-    function rotateAlignTap(wx, wy){
-        const nv = findNearestVertex(wx, wy);
-        const S = rotateAlignSrc;
-        if (!nv) { return moveAssistActive() ? tryMoveFigureDrag(wx, wy) : false; }
-        if (!S) { rotateAlignSrc = {fi: nv.figureIndex, piv: nv.vertexIndex, arm: null}; rotateAlignLabel(); redrawAll(); return true; }
-        const sameFig = nv.figureIndex === S.fi;
-        if (sameFig && nv.vertexIndex === S.piv) { rotateAlignSrc = null; rotateAlignLabel(); redrawAll(); return true; }
-        if (S.arm == null) {
-            if (!sameFig) { showActiveLabel('Compás: el punto que gira debe ser de la misma figura que el centro'); return true; }
-            S.arm = nv.vertexIndex; rotateAlignLabel(); redrawAll(); return true;
-        }
-        if (sameFig && nv.vertexIndex === S.arm) { S.arm = null; rotateAlignLabel(); redrawAll(); return true; }
-        const f = figures[S.fi], P = f.vertices[S.piv], Q = f.vertices[S.arm], T = figures[nv.figureIndex].vertices[nv.vertexIndex];
-        if (Math.hypot(T.x-P.x, T.y-P.y) < 1e-6 || Math.hypot(Q.x-P.x, Q.y-P.y) < 1e-6) return true;
-        let d = (Math.atan2(T.y-P.y, T.x-P.x) - Math.atan2(Q.y-P.y, Q.x-P.x)) * 180 / Math.PI;
-        d = ((d + 180) % 360 + 360) % 360 - 180;
-        saveState();
-        rotateFigure(S.fi, d, {x: P.x, y: P.y});
-        rotateActiveFigure = S.fi;
-        showActiveLabel('Compás: giró ' + d.toFixed(1) + '°. Toca otro punto guía para repetir');
-        redrawAll();
-        return true;
     }
 
     // Herramientas de toque (🪡 Coser, ⟂ Eje, 🧭 Compás): un toque DENTRO de una pieza y lejos de sus lados/puntos la mueve
@@ -98,7 +73,7 @@
     function moveAssistActive(){
         if (!moveAssistOn) return false;
         if (mode==='closeShape') return !!(seamToolActive || closeAxisActive);
-        if (mode==='rotate') return !!rotateAlignMode;
+        if (mode==='rotate') return rotTool===null || rotTool==='h' || rotTool==='v';
         if (mode==='vertex') return !(vertexAddActive || vertexDelActive || vertexCurveActive || divideMidpoint || joinActive);
         return false;
     }
@@ -107,22 +82,6 @@
         return figures.some(f => f.closed && !f.locked && f.edges.some(e => edgeDist(wx, wy, f, e) < thr));
     }
 
-    // Base: rota la figura (sobre el punto medio del lado elegido) para que ese lado quede
-    // horizontal ('x') o vertical ('y'), con el giro mínimo.
-    function rotateBaseTo(axis){
-        if(!rotateBaseEdge){ return; }
-        const f=figures[rotateBaseEdge.fi];
-        const e=f&&f.edges[rotateBaseEdge.ei];
-        if(!e) return;
-        const a=f.vertices[e.start], b=f.vertices[e.end];
-        if(Math.hypot(b.x-a.x,b.y-a.y)<1e-6) return;
-        const cur=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
-        let d=(axis==='x'?0:90)-cur;
-        d=((d%180)+180)%180; if(d>90) d-=180;        // giro mínimo, en (-90, 90]
-        saveState();
-        rotateFigure(rotateBaseEdge.fi,d,{x:(a.x+b.x)/2,y:(a.y+b.y)/2});
-        redrawAll();
-    }
 
     function toggleRotateBaseMode(){
         rotateBaseMode=!rotateBaseMode;
@@ -133,23 +92,8 @@
     }
 
     function syncRotateBaseUI(){
-        document.getElementById('rotateBaseBtn').classList.toggle('on',rotateBaseMode);
-        document.getElementById('rotateBaseAxis').style.display=(rotateBaseMode&&rotateBaseEdge)?'inline-flex':'none';
     }
 
-    function drawRotateBase(){
-        if(!rotateBaseMode||!rotateBaseEdge) return;
-        const f=figures[rotateBaseEdge.fi]; const e=f&&f.edges[rotateBaseEdge.ei];
-        if(!e){ rotateBaseEdge=null; return; }
-        const a=f.vertices[e.start], b=f.vertices[e.end];
-        ctx.save();
-        ctx.lineWidth=4/viewScale; ctx.strokeStyle='#ff6d00'; ctx.globalAlpha=0.85;
-        ctx.beginPath(); ctx.moveTo(a.x,a.y);
-        if(e.cubic&&e.control2X!=null) ctx.bezierCurveTo(e.controlX,e.controlY,e.control2X,e.control2Y,b.x,b.y);
-        else if(e.curved&&e.controlX!=null) ctx.quadraticCurveTo(e.controlX,e.controlY,b.x,b.y);
-        else ctx.lineTo(b.x,b.y);
-        ctx.stroke(); ctx.restore();
-    }
 
     // Traslada (desplaza rígido) todos los vértices y puntos de control de una
     // figura por (dx,dy). Usada para "pegar" el pivote de rotación al vértice
@@ -364,17 +308,6 @@ function moveScaleSelected() {
     return all;
 }
 
-// Rotar: se soltó el dedo sin haber movido la figura => gira (los grados del campo, 180 por defecto)
-function rotateTapEnd() {
-    const d = dragData; dragData = null;
-    if (!d || d.type !== 'rotateTap' || !figures[d.figureIndex]) return;
-    saveState();
-    rotateFigure(d.figureIndex, parseFloat(document.getElementById('rotateInput').value) || 180);
-    rotateActiveFigure = d.figureIndex;
-    rotateStartAngle = 0;
-    document.getElementById('rotateSlider').value = 0;
-    redrawAll();
-}
 
 // ===== Cuadro de selección automático =====
 // Arrastrar sobre espacio vacío (sin soltar) en modos donde no hay conflicto dibuja un cuadro; al soltar, las figuras
@@ -385,7 +318,7 @@ const AUTO_BOX_MODES = ['none', 'move', 'lock', 'rotate', 'grain', 'straighten',
 function autoBoxEligible(wx, wy) {
     if (!AUTO_BOX_MODES.includes(mode)) return false;
     if (mode === 'move' && moveScaleActive) return false;                       // ahí ya funciona el cuadro de Escalar
-    if (mode === 'rotate' && (rotateAlignMode || rotatePivotMode || rotateBaseMode)) return false;
+    if (mode === 'rotate' && rotTool) return false;
     if (mode === 'none') return true;
     return findClickedFigure(wx, wy, true) === -1;                             // solo desde espacio vacío (las bloqueadas cuentan como figura)
 }
@@ -615,7 +548,7 @@ function drawMoveScale() {
         ctx.setLineDash([]);
         const hs = (isTouchDevice ? 11 : 9) / viewScale;
         moveScaleHandles(b).forEach(h => {
-            ctx.fillStyle = dark ? '#161d22' : '#fbf6ea';
+            ctx.fillStyle = dark ? '#161d22' : '#f3ead6';
             ctx.strokeStyle = hl; ctx.lineWidth = 2 / viewScale;
             ctx.beginPath(); ctx.rect(h.dx - hs / 2, h.dy - hs / 2, hs, hs);
             ctx.fill(); ctx.stroke();

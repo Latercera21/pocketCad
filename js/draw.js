@@ -3,8 +3,8 @@
 
     // Paleta de líneas: cada pieza cerrada toma un tono propio (estable, no cambia al mover/reordenar) con un relleno
     // muy tenue; las líneas abiertas tienen su propio tono. El grosor no cambia.
-    const FIG_COLORS_LIGHT = ['#1f6f68', '#b4540a', '#6a3fa0', '#1f4e8c', '#a12c4b', '#2e7d46', '#7a5a2b', '#0d6b86'];
-    const FIG_COLORS_DARK  = ['#79d6cc', '#ffb04d', '#c4a8ff', '#8ecaff', '#ff9aa8', '#9be38f', '#f4e285', '#a9b8ff'];
+    const FIG_COLORS_LIGHT = ['#14564f', '#173f73', '#1c6633', '#8a1f3c', '#0a566e', '#4a2f27', '#2b3a42', '#575713'];
+    const FIG_COLORS_DARK  = ['#b8fff4', '#ffd9a0', '#cfe8ff', '#ffd0da', '#d9ffd0', '#fff7bf', '#e0d4ff', '#ffe0f7'];
     // Tallas: cada talla distinta recibe un color al azar (el mismo para todas las piezas de esa talla)
     const tallaColorIdx = {};
     const TALLA_SEQ = ['4XS','3XS','XXS','XS','S','M','L','XL','XXL','3XL','4XL','5XL'];
@@ -16,7 +16,8 @@
     let figColorCounter = 0;
     function getFigureColor(fig) {
         const dark = document.body.classList.contains('dark');
-        if (!fig.closed) return dark ? '#8ecaff' : '#6a3fa0';             // líneas abiertas
+        if (fig.userColor) return fig.userColor;                            // color elegido por el usuario (🎨)
+        if (!fig.closed) return dark ? '#b3dcff' : '#2c5f8a';             // líneas abiertas
         if (fig.talla) {
             const t = String(fig.talla).trim().toUpperCase(), pal = dark ? FIG_COLORS_DARK : FIG_COLORS_LIGHT;
             if (tallaColorIdx[t] === undefined) {
@@ -32,8 +33,9 @@
         return pal[fig.ci % pal.length];
     }
 
+    function _dk(l, d) { return document.body.classList.contains('dark') ? d : l; }
     function getStrokeColor() {
-        return document.body.classList.contains('dark') ? '#e6ecef' : '#3e2723';
+        return document.body.classList.contains('dark') ? '#9ed8ff' : '#3f7fa6';      // línea que se está dibujando
     }
 
     function getMeasureTextColor() {
@@ -41,15 +43,15 @@
     }
 
     function getLockedColor() {
-        return document.body.classList.contains('dark') ? '#ff8a80' : '#b3261e';
+        return document.body.classList.contains('dark') ? '#ffb3ad' : '#9a1c14';
     }
 
     function getResizeHighlightColor() {
-        return document.body.classList.contains('dark') ? '#ffb04d' : '#e07b00';
+        return document.body.classList.contains('dark') ? '#ffd08a' : '#c2185b';
     }
 
     function getCloseShapeColor() {
-        return document.body.classList.contains('dark') ? '#c084f5' : '#ff3d00';
+        return document.body.classList.contains('dark') ? '#fff3a8' : '#ff6d00';   // naranja vivo: no se confunde con las líneas oscuras
     }
 
     function drawSnapGuides(x, y, exFi, exVi) {
@@ -227,18 +229,39 @@
         function dot(p) {
             ctx.beginPath();
             ctx.arc(p.x, p.y, r, 0, Math.PI*2);
-            ctx.fillStyle = '#0005a1';
+            ctx.fillStyle = _dk('#0005a1','#9db4ff');
             ctx.fill();
-            ctx.strokeStyle = '#0005a1';
+            ctx.strokeStyle = _dk('#0005a1','#9db4ff');
             ctx.lineWidth = 2/viewScale;
             ctx.stroke();
         }
         if (lineStartPoint) dot(lineStartPoint);
+        else if (lineAnchor && mode==='line') dot(lineAnchor);
         if (dragData && dragData.type==='line' && dragData.currentPoint) dot(dragData.currentPoint);
     }
 
     // ===================== DIBUJO =====================
+    // Cuadrícula del lienzo (1 cm fina, 10 cm marcada): solo CSS en el canvas (cero dibujo en JS, liviana en celular).
+    // Sigue el zoom y el desplazamiento; las líneas finas se ocultan cuando quedarían muy juntas.
+    let _gridKey = '';
+    function updateCanvasGrid(){
+        const s = viewScale * PX_PER_CM;
+        const dark = document.body.classList.contains('dark');
+        const key = s.toFixed(3)+'|'+Math.round(viewOffX*10)+'|'+Math.round(viewOffY*10)+'|'+dark;
+        if (key === _gridKey) return;
+        _gridKey = key;
+        const rgb = dark ? '255,255,255' : '62,39,35';
+        const img = [], size = [];
+        if (s*10 >= 8) { const a = dark ? .10 : .13; img.push(`linear-gradient(rgba(${rgb},${a}) 1px,transparent 1px)`, `linear-gradient(90deg,rgba(${rgb},${a}) 1px,transparent 1px)`); size.push(`${s*10}px ${s*10}px`, `${s*10}px ${s*10}px`); }
+        if (s >= 7)    { const a = dark ? .05 : .06; img.push(`linear-gradient(rgba(${rgb},${a}) 1px,transparent 1px)`, `linear-gradient(90deg,rgba(${rgb},${a}) 1px,transparent 1px)`); size.push(`${s}px ${s}px`, `${s}px ${s}px`); }
+        const st = canvas.style;
+        st.backgroundImage = img.join(',');
+        st.backgroundSize = size.join(',');
+        st.backgroundPosition = `${viewOffX}px ${viewOffY}px`;
+    }
+
     function redrawAll(){
+        updateCanvasGrid();
         if(typeof dragData!=='undefined' && dragData && dragData._stitchSync){ const fn=dragData._stitchSync; dragData._stitchSync=null; fn(); }
         { const _mb=document.getElementById('moveBtn'); if(_mb && mode!=='move' && mode!=='edgeMove') _mb.classList.toggle('on', !!moveAssistOn && MOVE_ASSIST_MODES.includes(mode)); }
         const dpr = window.devicePixelRatio || 1;
@@ -266,7 +289,7 @@
                 const line = figures[li];
                 if (line) {
                     ctx.save();
-                    ctx.strokeStyle = '#b30000'; 
+                    ctx.strokeStyle = _dk('#8e0000','#ffb3ad'); 
                     ctx.lineWidth = 2/viewScale;
                     ctx.setLineDash([2/viewScale, 2/viewScale]);
                     line.edges.forEach(e => {
@@ -287,7 +310,7 @@
                 const line = figures[li];
                 if (line) {
                     ctx.save();
-                    ctx.strokeStyle = getCloseShapeColor(); ctx.lineWidth = 2/viewScale;
+                    ctx.strokeStyle = getCloseShapeColor(); ctx.lineWidth = 2.6/viewScale;
                     ctx.setLineDash([2/viewScale, 2/viewScale]);
                     line.edges.forEach(e => {
                         const a = line.vertices[e.start], b = line.vertices[e.end];
@@ -307,7 +330,7 @@
                 const e=fig.edges[oe.edgeIndex];
                 const a=fig.vertices[e.start], b=fig.vertices[e.end];
                 ctx.save();
-                ctx.strokeStyle='#00b006'; ctx.lineWidth=2/viewScale;
+                ctx.strokeStyle=_dk('#00701a','#b6f2c4'); ctx.lineWidth=2/viewScale;
                 ctx.setLineDash([2/viewScale,2/viewScale]);
                 ctx.beginPath(); ctx.moveTo(a.x,a.y);
                 if(e.cubic&&e.control2X!=null) ctx.bezierCurveTo(e.controlX,e.controlY,e.control2X,e.control2Y,b.x,b.y);
@@ -322,7 +345,7 @@
                 const raw=offsetVertexAxis[key];
                 const ov = (raw && typeof raw==='object') ? raw.axis : raw;
                 if(!v) return;
-                const color = ov==='x' ? '#e67e22' : '#2980b9';
+                const color = ov==='x' ? _dk('#b35400','#ffd08a') : _dk('#0f4f94','#a6d4ff');
                 const fs = 14/viewScale;
                 const ly = v.y-13/viewScale;
                 ctx.save();
@@ -342,11 +365,11 @@
                 const d=offsetVertexDelta[key];
                 const fs=12/viewScale;
                 ctx.save();
-                ctx.fillStyle='#c0392b'; ctx.font='bold '+fs+'px sans-serif';
+                ctx.fillStyle=_dk('#a01f14','#ffb3ad'); ctx.font='bold '+fs+'px sans-serif';
                 ctx.textAlign='center'; ctx.textBaseline='bottom';
                 ctx.fillText('Δ '+(d.x==null?'·':(d.x/PX_PER_CM).toFixed(2))+', '+(d.y==null?'·':(d.y/PX_PER_CM).toFixed(2)), v.x, v.y-9/viewScale);
                 ctx.beginPath(); ctx.arc(v.x, v.y, 6/viewScale, 0, Math.PI*2);
-                ctx.lineWidth=2/viewScale; ctx.strokeStyle='#c0392b'; ctx.stroke();
+                ctx.lineWidth=2/viewScale; ctx.strokeStyle=_dk('#a01f14','#ffb3ad'); ctx.stroke();
                 ctx.restore();
             });
             Object.keys(offsetEdgeDist).forEach(key=>{
@@ -405,7 +428,7 @@
             const pv = figures[rotatePivot.figureIndex].vertices[rotatePivot.vertexIndex];
             if (pv) {
                 ctx.save();
-                ctx.strokeStyle = '#ff3d00';
+                ctx.strokeStyle = _dk('#bf360c','#ffc4a6');
                 ctx.lineWidth = 2/viewScale;
                 ctx.beginPath();
                 ctx.arc(pv.x, pv.y, 6/viewScale, 0, Math.PI*2);
@@ -474,6 +497,16 @@
             });
             if (groups > 1) drawResizeSumLabel(totalPx);
         }
+        // 2b) Dibujar línea + Estirar: la línea elegida y su medida
+        if (mode==='line' && lineStretchMode && lineStretchSel && figures[lineStretchSel.figureIndex]) {
+            const sf = figures[lineStretchSel.figureIndex], se = sf.edges[lineStretchSel.edgeIndex];
+            if (se) {
+                const a = sf.vertices[se.start], b = sf.vertices[se.end];
+                ctx.save(); ctx.strokeStyle = getResizeHighlightColor(); ctx.lineWidth = 2/viewScale;
+                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
+                drawEdgeLengthLabel(sf, se);
+            }
+        }
         // 3) Modo curva original: la arista que se está curvando
         if (mode==='curve' && curveActiveDrag && figures[curveActiveDrag.figureIndex]) {
             drawEdgeLengthLabel(figures[curveActiveDrag.figureIndex], figures[curveActiveDrag.figureIndex].edges[curveActiveDrag.edgeIndex]);
@@ -507,7 +540,7 @@
         // 4c) Modo pinza: previsualización de crear / transformar
         if (mode==='dart') drawDartPreview();
         if (joinActive && (mode==='vertex' || mode==='curve')) drawJoinPreview();
-        if (mode==='rotate') drawRotateBase();
+        if (mode==='rotate') drawRotateTools();
         // 5) Modo cortar: las líneas de corte seleccionadas (todas sus aristas)
         if (mode==='cut') {
             cutLineIndices.forEach(li => {
@@ -552,24 +585,7 @@
     function drawFigure(figure,fi){
         ctx.save();
         // Todas las figuras (abiertas o cerradas) con el mismo estilo negro
-        const _col = figure.locked ? getLockedColor() : (figure.stitch ? (document.body.classList.contains('dark') ? '#ff9e80' : '#d84315') : getFigureColor(figure));
-        // relleno muy tenue en piezas cerradas (adorno): solo color, sin cambiar el trazo
-        if (figure.closed && !figure.stitch && figure.edges.length > 2) {
-            ctx.beginPath();
-            let _cx = null, _cy = null;
-            figure.edges.forEach(e => {
-                const a = figure.vertices[e.start], b = figure.vertices[e.end];
-                if (_cx === null || Math.hypot(a.x - _cx, a.y - _cy) > 1e-6) ctx.moveTo(a.x, a.y);
-                if (e.cubic && e.control2X != null) ctx.bezierCurveTo(e.controlX, e.controlY, e.control2X, e.control2Y, b.x, b.y);
-                else if (e.curved && e.controlX != null) ctx.quadraticCurveTo(e.controlX, e.controlY, b.x, b.y);
-                else ctx.lineTo(b.x, b.y);
-                _cx = b.x; _cy = b.y;
-            });
-            ctx.closePath();
-            ctx.globalAlpha = document.body.classList.contains('dark') ? 0.07 : 0.055;
-            ctx.fillStyle = _col; ctx.fill();
-            ctx.globalAlpha = 1;
-        }
+        const _col = figure.locked ? getLockedColor() : (figure.stitch ? (document.body.classList.contains('dark') ? '#ffc9b3' : '#6a4a28') : getFigureColor(figure));
         ctx.strokeStyle = _col;
         ctx.lineWidth = figure.stitch ? 1.6/viewScale : 2/viewScale;
         ctx.setLineDash(figure.stitch ? [4/viewScale, 3/viewScale] : []);   // línea de costura: punteada
@@ -590,8 +606,8 @@
         const len=28/viewScale,hs=7/viewScale;
         ctx.save();
         ctx.globalAlpha = (mode==='closeShape' && grainToolActive) ? 1 : 0.35;   // tenue salvo con 🧵 Hilo activo
-        ctx.strokeStyle='#1565c0';
-        ctx.fillStyle='#1565c0';
+        ctx.strokeStyle=_dk('#1565c0','#7fb8ff');
+        ctx.fillStyle=_dk('#1565c0','#7fb8ff');
         ctx.lineWidth=2/viewScale;
         const dx=grain==='horizontal'?1:0,dy=grain==='horizontal'?0:1;
         const x1=c.x-dx*len,y1=c.y-dy*len,x2=c.x+dx*len,y2=c.y+dy*len;
@@ -620,7 +636,7 @@
         ctx.save();
         ctx.setLineDash([6/viewScale, 4/viewScale]);
         ctx.lineWidth = 1.5/viewScale;
-        ctx.strokeStyle = '#00838f';
+        ctx.strokeStyle = _dk('#00838f','#5fd0dc');
         Object.keys(byFig).forEach(fiStr=>{
             const fig = figures[parseInt(fiStr)];
             if (!fig) return;
@@ -647,7 +663,7 @@
         ctx.save();
         ctx.setLineDash([6/viewScale, 4/viewScale]);
         ctx.lineWidth = 1.5/viewScale;
-        ctx.strokeStyle = mode==='tallas' ? '#ff8f00' : '#00838f';
+        ctx.strokeStyle = mode==='tallas' ? _dk('#a85a00','#ffd08a') : _dk('#00838f','#5fd0dc');
         results.forEach(fig=>{
             ctx.beginPath();
             fig.edges.forEach(e=>{
@@ -666,8 +682,8 @@
     function drawAllVertices(skipLocked){
         const r=2.2/viewScale;
         const dark = document.body.classList.contains('dark');
-        const normalColor = dark ? '#ffb04d' : '#00796b';
-        const selColor = dark ? '#5fd68a' : '#e07b00';
+        const normalColor = dark ? '#ffd08a' : '#00574d';
+        const selColor = dark ? '#b6f2c4' : '#a0124a';
         figures.forEach((fig,fi)=>{
             if (skipLocked && fig.locked) return;
             if (mode==='tallas' && tallasCoordActive && !fig.closed) return;
@@ -707,7 +723,7 @@
     // (arrastrar) o quitarlos. En modo "quitar punto" se pintan en rojo como aviso.
     function drawCurveMultiPoints(){
         const r=3.5/viewScale;
-        const color = curveRemoveMode ? '#e53935' : (document.body.classList.contains('dark') ? '#5fd68a' : '#2e9e5b');
+        const color = curveRemoveMode ? _dk('#b71c1c','#ffb3ad') : (document.body.classList.contains('dark') ? '#b6f2c4' : '#17702f');
         figures.forEach(fig=>{
             const shown=new Set();
             fig.edges.forEach(e=>{
@@ -735,9 +751,9 @@
     // enganchar el snap, que si no quedaban invisibles y el punto caía descolocado.
     function drawCurveDrawPoints(){
         const r=3.5/viewScale;
-        const color = document.body.classList.contains('dark') ? '#5fd68a' : '#2e9e5b';
+        const color = document.body.classList.contains('dark') ? '#b6f2c4' : '#17702f';
         const otherR=2/viewScale;
-        const otherColor = document.body.classList.contains('dark') ? '#ffb04d' : '#1f4e8c';
+        const otherColor = document.body.classList.contains('dark') ? '#ffd08a' : '#173f73';
         figures.forEach((fig,fi)=>{
             if (fi===curveDrawFigureIndex) return;
             fig.vertices.forEach(v=>{
@@ -778,13 +794,13 @@
         const mv=moveB?b:a,fx=moveB?a:b;
         ctx.beginPath();
         ctx.arc(fx.x,fx.y,r,0,Math.PI*2);
-        ctx.fillStyle='#27ae60';
+        ctx.fillStyle=_dk('#17702f','#b6f2c4');
         ctx.fill();
         ctx.beginPath();
         ctx.arc(mv.x,mv.y,r,0,Math.PI*2);
-        ctx.fillStyle='#e74c3c';
+        ctx.fillStyle=_dk('#b71c1c','#ffb3ad');
         ctx.fill();
-        document.getElementById('resizeIndicator').textContent='Cambiar longitud';
+        document.getElementById('resizeIndicator').textContent='';
     }
 
     // Etiqueta de la suma total de las aristas seleccionadas en modo cambiar longitud (multi-selección)

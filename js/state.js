@@ -37,6 +37,13 @@
     let grainDir       = 'horizontal';
 
     let lineStartPoint = null;
+    let lineColor = null;            // color de las líneas nuevas (null = por defecto)
+    let colorToolActive = false;     // 🎨 en Crear polígono: toca una figura para cambiarle el color
+    let colorToolFig = -1;
+    let lineAnchor = null;           // último punto tocado en Dibujar línea: origen de la línea por medida
+    let lineLenVertical = true;      // dirección de la línea por medida (↕ vertical / ↔ horizontal)
+    let lineStretchMode = false;     // 📏↔ Estirar dentro de Dibujar línea
+    let lineStretchSel = null;       // {figureIndex, edgeIndex} de la línea elegida para estirar
 
     // --- Estado de "guía paralela" (subfunción temporal dentro de "Crear línea") ---
     let lineGuideActive = false;
@@ -66,7 +73,10 @@
     let rotateBaseEdge = null;   // {fi, ei}
 
     // --- Pinzas (dart): crear y transformar ---
-    let dartXformActive = false;  // subfunción temporal "Transformar pinza"
+    let dartBend = 0;             // flecha (px) de la línea de corte curvada al transformar pinza
+    let dartHandle = null;        // {x,y} punto arrastrable de la línea de corte
+    let dartLast = null;          // {apex,D} último cálculo (para el arrastre)
+    let dartXformActive = true;  // subfunción temporal "Transformar pinza"
     let dartHover = null;         // {x,y} punto del contorno donde se previsualiza/crea la pinza
     let dartApexSel = null;       // {fi,vi} punta de la pinza elegida para transformar
     let dartDest = null;          // {x,y} destino (se proyecta al contorno)
@@ -102,7 +112,7 @@
                 figures = data.figures;
                 if (data.grainDir) {
                     grainDir = data.grainDir;
-                    document.getElementById('grainDirBtn').textContent = grainDir==='horizontal' ? '→' : '↕';
+                    syncGrainDirBtn();
                 }
                 centerViewOnFigures();
             }
@@ -178,14 +188,19 @@
     let offsetFitCubic = true;             // desfase real de curvas cúbicas (false = traslado simple de controles, método viejo)
     let interiorProportionalMode = true;   // proporcional por defecto (ya no hay botón)
 
+    let figuresRedo = [];
     function saveState() {
+        figuresRedo = [];
         figuresHistory.push(JSON.parse(JSON.stringify(figures)));
         if (figuresHistory.length > 20) figuresHistory.shift();
     }
 
     function undoAction() {
-        if (figuresHistory.length > 0) { figures = figuresHistory.pop(); redrawAll(); }
+        if (figuresHistory.length > 0) { figuresRedo.push(JSON.parse(JSON.stringify(figures))); figures = figuresHistory.pop(); redrawAll(); }
         else showModal({ title:'Deshacer', body:'No hay acciones para deshacer.', buttons:[{label:'OK'}] });
+    }
+    function redoAction() {
+        if (figuresRedo.length > 0) { figuresHistory.push(JSON.parse(JSON.stringify(figures))); figures = figuresRedo.pop(); redrawAll(); }
     }
 
     function clearAll() {
@@ -204,11 +219,11 @@
 
     const MODE_LABELS = {
         bg:'Fondo (imagen/PDF para calcar)',
-        create:'Crear polígono', line:'Crear línea', curve:'Curvar arista', move:'Mover figura',
-        vertex:'Editar vértice',
+        create:'Crear polígono', line:'Dibujar línea', curve:'Curvar', move:'Mover figura',
+        vertex:'Editar vértice · mover, agregar, quitar',
         straighten:'Curva → Recta', delete:'Eliminar figura', mirror:'Desdoblar', resize:'Cambiar longitud',
         edgeMove:'Mover arista', rotate:'Rotar', duplicate:'Copiar', reflect:'Reflejar',
-        grain:'Asignar hilo', costura:'Costura (margen)', tallas:'Tallas (gradación)', cut:'Cortar figura', closeShape:'Unir / Crear figura',
+        grain:'Asignar hilo', costura:'Costura (margen)', tallas:'Tallas (gradación)', cut:'Cortar figura', closeShape:'Crear patrón · une líneas en una pieza',
         lock:'Bloquear/Desbloquear', dart:'Pinza (dart)'
     };
 
