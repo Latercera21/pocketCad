@@ -91,33 +91,103 @@
     let closeAxisActive = false;
     let closeAxisPending = null;   // {fi, ei} lado recto elegido, a la espera de ✓
 
-    // --- Autoguardado en localStorage ---
+    // --- Autoguardado: IndexedDB (principal, sin límite de 5 MB, copias recientes) + localStorage (respaldo) ---
+    // Formato del guardado: {version, savedAt, figures, grainDir}. Los guardados viejos (sin version) se aceptan.
     const AUTOSAVE_KEY = 'pocketcad_autosave';
-
+    const AUTOSAVE_VERSION = 1;
+    const AS_DB = 'pocketcad_autosave_db', AS_STORE = 'saves';
+    const AS_HIST_EVERY = 5 * 60 * 1000;   // una copia de historial cada 5 min como máximo
+    const AS_HIST_KEEP = 5;                // cuántas copias de historial se conservan
     let autoSaveTimer = null;
+    let autoSaveDirty = false;             // el usuario ya cambió algo en esta sesión (saveState/deshacer/rehacer)
+    let autoSaveReady = false;             // ya se revisó IndexedDB al abrir; antes no se guarda (evita pisar el guardado)
+    let autoSaveLastHist = 0;
+
+    function asOpen() {
+        return new Promise((res, rej) => {
+            if (typeof indexedDB === 'undefined') return rej(new Error('sin IndexedDB'));
+            const r = indexedDB.open(AS_DB, 1);
+            r.onupgradeneeded = () => r.result.createObjectStore(AS_STORE);
+            r.onsuccess = () => res(r.result);
+            r.onerror = () => rej(r.error);
+        });
+    }
+    function asReq(store, mode, fn) {
+        return asOpen().then(db => new Promise((res, rej) => {
+            const tx = db.transaction(AS_STORE, mode);
+            const out = fn(tx.objectStore(AS_STORE));
+            tx.oncomplete = () => { db.close(); res(out && out.result); };
+            tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); };
+        }));
+    }
+
+    function autoSavePayload() {
+        return {version: AUTOSAVE_VERSION, savedAt: Date.now(), figures, grainDir};
+    }
+
+    function autoSaveNow() {
+        if (!autoSaveReady) { autoSaveTimer = setTimeout(autoSaveNow, 400); return; }
+        const p = autoSavePayload();
+        try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(p)); } catch(e) {}
+        asOpen().then(db => {
+            const tx = db.transaction(AS_STORE, 'readwrite');
+            const st = tx.objectStore(AS_STORE);
+            st.put(p, 'current');
+            if (p.savedAt - autoSaveLastHist >= AS_HIST_EVERY) {
+                autoSaveLastHist = p.savedAt;
+                st.put(p, 'h' + p.savedAt);
+                const kr = st.getAllKeys();
+                kr.onsuccess = () => {
+                    const hs = kr.result.filter(k => typeof k === 'string' && k[0] === 'h').sort();
+                    hs.slice(0, Math.max(0, hs.length - AS_HIST_KEEP)).forEach(k => st.delete(k));
+                };
+            }
+            tx.oncomplete = tx.onerror = tx.onabort = () => db.close();
+        }).catch(() => {});
+    }
 
     function autoSaveDebounced() {
         clearTimeout(autoSaveTimer);
-        autoSaveTimer = setTimeout(() => {
-            try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({figures, grainDir})); } catch(e) {}
-        }, 800);
+        autoSaveTimer = setTimeout(autoSaveNow, 800);
+    }
+
+    function applyAutoSave(data) {
+        if (!data || !data.figures || !data.figures.length) return false;
+        figures = data.figures;
+        if (data.grainDir) { grainDir = data.grainDir; syncGrainDirBtn(); }
+        centerViewOnFigures();
+        return true;
     }
 
     function restoreAutoSave() {
+        let localTime = 0;
         try {
             const raw = localStorage.getItem(AUTOSAVE_KEY);
-            if (!raw) return;
-            const data = JSON.parse(raw);
-            if (data.figures && data.figures.length) {
-                figures = data.figures;
-                if (data.grainDir) {
-                    grainDir = data.grainDir;
-                    syncGrainDirBtn();
-                }
-                centerViewOnFigures();
+            if (raw) {
+                const data = JSON.parse(raw);
+                localTime = data.savedAt || 0;
+                applyAutoSave(data);
             }
         } catch(e) {}
+        // Luego se mira IndexedDB: si tiene algo más nuevo y el usuario aún no tocó nada, se usa eso.
+        asReq(AS_STORE, 'readonly', st => st.get('current')).then(data => {
+            if (!data || autoSaveDirty) return;
+            if ((data.savedAt || 0) > localTime) {
+                if (applyAutoSave(data)) { try { redrawAll(); } catch(e) {} }
+            }
+        }).catch(() => {}).then(() => { autoSaveReady = true; });
     }
+
+    // Copias recientes de respaldo (consola: pcBackups() lista, pcRestoreBackup(clave) recupera).
+    window.pcBackups = function () {
+        return asReq(AS_STORE, 'readonly', st => st.getAllKeys()).then(ks => (ks || []).filter(k => k[0] === 'h').sort().reverse());
+    };
+    window.pcRestoreBackup = function (key) {
+        return asReq(AS_STORE, 'readonly', st => st.get(key)).then(d => {
+            if (!applyAutoSave(d)) return false;
+            saveState(); redrawAll(); autoSaveDebounced(); return true;
+        });
+    };
 
     // --- Estado de corte ---
     let cutLineIndices = [];
@@ -190,17 +260,18 @@
 
     let figuresRedo = [];
     function saveState() {
+        autoSaveDirty = true;
         figuresRedo = [];
         figuresHistory.push(JSON.parse(JSON.stringify(figures)));
         if (figuresHistory.length > 20) figuresHistory.shift();
     }
 
     function undoAction() {
-        if (figuresHistory.length > 0) { figuresRedo.push(JSON.parse(JSON.stringify(figures))); figures = figuresHistory.pop(); redrawAll(); }
+        if (figuresHistory.length > 0) { autoSaveDirty = true; figuresRedo.push(JSON.parse(JSON.stringify(figures))); figures = figuresHistory.pop(); redrawAll(); }
         else showModal({ title:'Deshacer', body:'No hay acciones para deshacer.', buttons:[{label:'OK'}] });
     }
     function redoAction() {
-        if (figuresRedo.length > 0) { figuresHistory.push(JSON.parse(JSON.stringify(figures))); figures = figuresRedo.pop(); redrawAll(); }
+        if (figuresRedo.length > 0) { autoSaveDirty = true; figuresHistory.push(JSON.parse(JSON.stringify(figures))); figures = figuresRedo.pop(); redrawAll(); }
     }
 
     function clearAll() {

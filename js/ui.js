@@ -676,75 +676,8 @@ function toggleSnapEdge() {
             if (btn) btn.classList.remove('on');
         });
         document.getElementById('transformToggleBtn').classList.remove('on');
-        if (prev==='move' && newMode!=='edgeMove')     { hidePanel('moveInputs'); moveScaleReset(); }
-        if (prev==='move' && newMode==='edgeMove')     { moveScaleReset(); }
-        if (prev==='edgeMove' && newMode!=='move')     { hidePanel('moveInputs'); }
-        if (prev==='resize')     { hidePanel('resizeInputs'); resizeChainMode = true; document.getElementById('resizeChainBtn').classList.remove('on'); }
-        if (prev==='vertex' || prev==='curve') joinReset();
-        if (prev==='vertex') {
-            hidePanel('vertexInputs');
-            vertexAddActive=false; vertexDelActive=false; divideMidpoint=false; vertexCurveReset();
-            document.getElementById('vertexAddBtn').classList.remove('on');
-            document.getElementById('vertexAddButtons').style.display='none';
-            document.getElementById('divideMidBtn').classList.remove('on');
-            document.getElementById('vertexDelBtn').classList.remove('on');
-        }
-        if (prev==='costura' || prev==='tallas') {
-            if (typeof stitchReset==='function') stitchReset();
-            hidePanel('offsetInputs'); offsetEdges=[]; offsetVertexAxis={}; offsetVertexDelta={}; offsetEdgeDist={};
-            if (typeof sizeReset==='function') sizeReset();
-            offsetDirMode=false; offsetArmedAxis=null; offsetDistMode=false; offsetDistAvgArmed=false;
-            tallasCoordActive=false; selectedVertex=null;
-            discardOffsetRef();
-            document.getElementById('offsetDirBtn').classList.remove('on');
-            document.getElementById('offsetDistBtn').classList.remove('on');
-            document.getElementById('offsetDistButtons').style.display='none';
-            document.getElementById('offsetDistAvgBtn').classList.remove('on');
-            document.getElementById('offsetAxisButtons').style.display='none';
-            document.getElementById('offsetAxisXBtn').classList.remove('on');
-            document.getElementById('offsetAxisYBtn').classList.remove('on');
-            document.getElementById('offsetTiltValue').value='';
-            document.getElementById('offsetTallaCounts').style.display='none';
-            document.getElementById('tallasCoordBtn').classList.remove('on');
-            document.getElementById('tallasCoordInputs').style.display='none';
-        }
-        if (prev==='cut')        { document.getElementById('cutApplyBtn').style.display='none'; hidePanel('cutInputs'); cutLineIndices=[]; }
-        if (prev==='closeShape') { document.getElementById('closeApplyBtn').style.display='none'; closeLineIndices=[]; hidePanel('closeAxisInputs'); closeAxisReset(); seamResetUI(); }
-        if (prev==='line')       {
-            lineStartPoint = null; lineAnchor = null; lineStretchMode = false; lineStretchSel = null; closeColorPicker(); document.getElementById('lineColorBtn').classList.remove('on');
-            document.getElementById('lineStretchBtn').classList.remove('on');
-            hidePanel('lineInputs');
-            lineGuideActive = false; lineGuideEdges = []; lineGuideFlip = false;
-            document.getElementById('lineGuideBtn').classList.remove('on');
-            document.getElementById('lineGuideFlipBtn').classList.remove('on');
-            document.getElementById('lineGuideButtons').style.display = 'none';
-        }
-        if (prev==='curve')      { curveStraightenOff(); curveActiveDrag = null; curveMultiDrag = null; curveMultiActive = false; curveRemoveMode = false;
-            hidePanel('curveInputs');
-            document.getElementById('curveMultiBtn').classList.remove('on');
-            document.getElementById('curveMultiButtons').style.display='none';
-            document.getElementById('curveAddBtn').classList.remove('on');
-            document.getElementById('curveDelBtn').classList.remove('on');
-            endCurveDraw(); }
-        if (prev==='create')     {
-            hidePanel('createInputs');
-            colorToolActive = false; colorToolFig = -1; closeColorPicker(); document.getElementById('createColorBtn').classList.remove('on');
-            document.getElementById('createCircleButtons').style.display='none';
-            document.getElementById('createSquareInputs').style.display='inline-flex';
-            document.getElementById('createCircleBtn').classList.remove('on');
-            document.getElementById('createRadio').value='';
-            document.getElementById('createCircunferencia').value='';
-        }
-        if (prev==='rotate')     {
-            rotateActiveFigure=null;
-            hidePanel('rotatePanel');
-            rotatePivotMode=false; rotatePivot=null;
-            rotateBaseMode=false; rotateBaseEdge=null; if (typeof rotToolReset==='function') rotToolReset();
-            rotateAlignMode=false; rotateAlignSrc=null;
-        }
-        if (prev==='bg')         { hidePanel('bgPanel'); bgResetUI(); }
-        if (prev==='dart')       { hidePanel('dartInputs'); resetDartState(); }
-        if (prev==='delete')     { document.getElementById('clearAllBtn').style.display='none'; hidePanel('deleteInputs'); }
+        // Cada herramienta limpia su propio estado en js/tools.js (TOOLS[modo].exit); aquí solo se llama.
+        if (TOOLS[prev] && TOOLS[prev].exit) TOOLS[prev].exit(newMode);
 
         // ✋ Mover es el modo por defecto: al apagar cualquier otra función se vuelve a Mover (salvo que lo hayas apagado tú)
         if (newMode===prev && prev==='move') moveDisabledByUser = true;
@@ -763,26 +696,8 @@ function toggleSnapEdge() {
         selectedFigureForMeasure = null;
         selectedEdgeMoveForMeasure = null;
 
-        if (newMode==='delete')   { showPanel('deleteInputs'); document.getElementById('clearAllBtn').style.display='inline-flex'; }
-        if (newMode==='cut')        showPanel('cutInputs');
-        if (newMode==='move' || newMode==='edgeMove') showPanel('moveInputs');
+        if (TOOLS[newMode] && TOOLS[newMode].enter) TOOLS[newMode].enter(prev);
         if (newMode==='edgeMove' || moveAssistOn) document.getElementById('moveBtn').classList.add('on');
-        if (newMode==='closeShape') showPanel('closeAxisInputs');
-        if (newMode==='resize')     showPanel('resizeInputs');
-        if (newMode==='vertex')     { showPanel('vertexInputs'); if (!snapEnabled) toggleSnap(); }   // Snap se enciende solo (se puede apagar a mano)
-        if (newMode==='costura' || newMode==='tallas') {
-            showPanel('offsetInputs');
-            document.getElementById('offsetTallaCounts').style.display = (newMode==='tallas') ? 'inline-flex' : 'none';
-            document.getElementById('sizeBtn').style.display = (newMode==='tallas') ? '' : 'none';
-            document.getElementById('stitchBtn').style.display = (newMode==='costura') ? 'inline-block' : 'none';
-            document.getElementById('offsetDistBtn').style.display = (newMode==='costura') ? 'none' : '';
-            if (newMode==='costura') { offsetDistMode = false; document.getElementById('offsetDistButtons').style.display = 'none'; }
-        }
-        if (newMode==='rotate')   { showPanel('rotatePanel'); if (typeof rotEnter==='function') rotEnter(); }
-        if (newMode==='dart')       { showPanel('dartInputs'); dartPanelSync(); }
-        if (newMode==='bg')         { showPanel('bgPanel'); bgSyncUI(); }
-        if (newMode==='curve')     showPanel('curveInputs');
-        if (newMode==='line')      showPanel('lineInputs');
         redrawAll();
     }
 
