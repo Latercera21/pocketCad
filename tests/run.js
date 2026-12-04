@@ -78,6 +78,21 @@ function ok(name, cond, extra) { if (cond) pass++; else { fail++; failed.push(na
     ok('pinza Sumar: +75 cm²', Math.abs(d.areaSumar - 1275) < 0.5, d.areaSumar); ok('pinza Sumar: mitad y mitad', Math.abs(d.A + 1.5) < 0.01 && Math.abs(d.B - 1.5) < 0.01 && Math.abs(d.apex) < 0.01, d);
     ok('sin errores JS (funciones)', p.errors.length === 0, p.errors); await p.close();
   }
+  {
+    // autoguardado: IndexedDB con version, recuperación sin localStorage, migración de formato viejo
+    const p = await open(1200, 800, 'es');
+    await p.evaluate(() => { figures.length = 0; figures.push(createRectangle(0, 0, 20 * PX_PER_CM, 10 * PX_PER_CM)); autoSaveDebounced(); });
+    await p.waitForTimeout(1500);
+    const s = await p.evaluate(async () => ({ ls: JSON.parse(localStorage.getItem(AUTOSAVE_KEY)), hist: await pcBackups() }));
+    ok('autoguardado: version en localStorage', s.ls.version === 1 && !!s.ls.savedAt, s.ls && s.ls.version);
+    ok('autoguardado: copia de historial en IndexedDB', s.hist.length >= 1, s.hist);
+    await p.evaluate(() => localStorage.removeItem(AUTOSAVE_KEY)); await p.reload(); await p.waitForTimeout(1200);
+    ok('autoguardado: restaura desde IndexedDB sin localStorage', await p.evaluate(() => figures.length === 1));
+    await p.evaluate(() => { const f = createRectangle(0, 0, 50, 50); localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ figures: [f, f], grainDir: 'v' })); indexedDB.deleteDatabase(AS_DB); });
+    await p.waitForTimeout(300); await p.reload(); await p.waitForTimeout(1200);
+    ok('autoguardado: acepta formato viejo (sin version)', await p.evaluate(() => figures.length === 2));
+    ok('sin errores JS (autoguardado)', p.errors.length === 0, p.errors); await p.close();
+  }
   await browser.close();
   console.log(`\n${pass} correctas, ${fail} fallidas`); failed.forEach(f => console.log('  ✗ ' + f)); process.exit(fail ? 1 : 0);
 })();
