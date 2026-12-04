@@ -9,14 +9,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
     :root {
-        --bg: #f6efe0;
-        --toolbar-bg: #efe5cf;
-        --btn-bg: #fbf6ea;
-        --btn-border: #d3c4a5;
+        --bg: #eee5d0;
+        --toolbar-bg: #e6dac0;
+        --btn-bg: #f3ead6;
+        --btn-border: #cbbb98;
         --btn-on-bg: #2f8f86;
         --btn-on-border: #2f8f86;
         --btn-on-text: #ffffff;
-        --panel-bg: #fbf6ea;
+        --panel-bg: #f3ead6;
         --text: #3e2723;
         --dim: #6d5a4c;
         --primary: #2f8f86;
@@ -27,19 +27,19 @@
         --shadow: 0 6px 18px rgba(62,39,35,.14);
         --title-color: #00796b;
         --title-glow: rgba(0,0,0,0);
-        --input-bg: #fbf6ea;
-        --input-border: #d3c4a5;
+        --input-bg: #f3ead6;
+        --input-border: #cbbb98;
         --r: 9px;
     }
     body.dark {
-        --bg: #11161a;
-        --toolbar-bg: #161d22;
-        --btn-bg: #25313a;
-        --btn-border: #3a4953;
+        --bg: #1b242b;
+        --toolbar-bg: #222c34;
+        --btn-bg: #2f3d47;
+        --btn-border: #46565f;
         --btn-on-bg: #3fb5a8;
         --btn-on-border: #79d6cc;
         --btn-on-text: #06201d;
-        --panel-bg: #1c252b;
+        --panel-bg: #26323a;
         --text: #e6ecef;
         --dim: #9aabb2;
         --primary: #3fb5a8;
@@ -68,8 +68,20 @@
     .pcico { vertical-align: -3px; }
     .pclbl { margin-left: 3px; font-size: 13px; }
     button.on { background: var(--btn-on-bg); color: white; border-color: var(--btn-on-border); }
-    #snapEdgeBtn, #straightenBtn, #edgeMoveBtn { padding: 3px 2px; letter-spacing: -2px; }
-    #closeApplyBtn, #cutApplyBtn { display: none; }
+    #snapEdgeBtn, #straightenBtn { padding: 3px 2px; letter-spacing: -2px; }
+    #edgeMoveBtn, #curveStraightenBtn { min-width: 44px; padding: 3px 10px; }
+    #closeApplyBtn { display: none; }
+    #edgeMoveBtn .pcico { color: #3aa76d; }
+    #edgeMoveBtn.on .pcico { color: inherit; }
+    #curveStraightenBtn .pcico { color: #3aa76d; }
+    #curveStraightenBtn.on .pcico { color: inherit; }
+    #zoomPct { font-size: 11px; color: var(--dim); opacity: .8; margin-top: 3px; pointer-events: none; font-variant-numeric: tabular-nums; }
+    #snapBtn { border-color: color-mix(in srgb, #e5534b 65%, var(--btn-border)) !important; }
+    #snapBtn::after { background: #e5534b !important; }
+    #snapBtn.on { border-color: #ff8a80 !important; }
+    #snapBtn.on::after { background: #fff !important; }
+    #resizeBtn .pcico, #bgCalibBtn .pcico, #rotateBaseBtn .pcico { color: var(--accent); }
+    #resizeBtn.on .pcico { color: inherit; }
     .toolbar {
         position: fixed; top: 0; left: 0; right: 0;
         display: flex; flex-wrap: wrap; gap: 2px;
@@ -93,6 +105,9 @@
         max-width: min(90vw, 320px);
     }
     .float-inputs button { padding: 2px 4px; margin: 0; font-size: 14px; }
+    /* el contenedor del panel es transparente al toque: solo sus botones/campos reciben clics (así un panel ancho no tapa a otro, p. ej. Snap a arista) */
+    .float-inputs { pointer-events: none; }
+    .float-inputs > * { pointer-events: auto; }
     #resizeIndicator { font-style: italic; color: #c0392b; font-size: 12px; }
     span.lbl { font-size: 12px; }
     #zoomIndicator { font-size: 11px; color: var(--text); margin-left: 4px; min-width: 44px; }
@@ -120,6 +135,7 @@
         flex-direction: column; gap: 2px;
     }
     .dropdown-menu button { text-align: left; }
+    body.dark #themeToggleBtn svg { color: #ffd54a; }
     #activeModeLabel {
         font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.35); border: 1px solid var(--btn-border);
     }
@@ -135,7 +151,7 @@
     #activeModeLabel { right: calc(var(--gut) + 8px) !important; }
     /* ===== Estilo visual PocketCad (mismo lenguaje que el index): superficies, primario teal, acento ámbar ===== */
     html, body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
-    body { background-image: radial-gradient(900px 500px at 92% -5%, rgba(var(--p),.10), transparent 60%), radial-gradient(700px 400px at -5% 60%, rgba(224,123,0,.05), transparent 60%); background-attachment: fixed; }
+    body { background-image: radial-gradient(900px 500px at 92% -5%, rgba(var(--p),.05), transparent 60%), radial-gradient(700px 400px at -5% 60%, rgba(224,123,0,.03), transparent 60%); background-attachment: fixed; }
     button, input, textarea { font-family: inherit; }
     button {
         border-radius: var(--r); border: 1px solid var(--btn-border); background: var(--btn-bg);
@@ -163,7 +179,12 @@
     .modal-box { border-radius: 16px; border: 1px solid var(--btn-border); box-shadow: var(--shadow); padding: 20px; }
     .modal-title { font-weight: 700; font-size: 16px; letter-spacing: -.01em; }
     .modal-box textarea { border-radius: 8px; background: var(--input-bg); color: var(--text); border-color: var(--input-border); }
-    .dropdown-menu, #fileMenu, #transformMenu { border-radius: 12px; box-shadow: var(--shadow); border-color: var(--btn-border); }
+    .dropdown-menu { border-radius: 12px; box-shadow: var(--shadow); border-color: var(--btn-border); }
+    /* menús temporales de Archivo y Transformar: sin fondo ni marco, botones compactos */
+    #fileMenu, #transformMenu { background: none !important; border: none !important; box-shadow: none !important; padding: 0 3px; max-width: 96vw; }
+    #fileMenu button, #transformMenu button { height: 26px; padding: 0 5px; font-size: 12px; }
+    #fileMenu .pcico { width: 15px; height: 15px; }
+    #fileMenu .pclbl { font-size: 12px; margin-left: 2px; }
     #topBar { display: none; }
     .brandBox { display: flex; flex-direction: column; line-height: 1.2; pointer-events: none; }
     .brandBox b { font-size: 15px; font-weight: 700; letter-spacing: -.01em; background: linear-gradient(120deg, var(--primary), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -175,7 +196,9 @@
     .toolbar { gap: 3px; padding: 4px var(--gut); align-content: flex-start; }
     .toolbar button { display: inline-flex; align-items: center; justify-content: center; height: 32px; min-width: 32px; padding: 0 6px; margin: 0; line-height: 1; font-size: 15px; }
     .toolbar button[style*="display:none"], .toolbar button[style*="display: none"] { display: none; }
-    #closeApplyBtn, #cutApplyBtn { display: none; }
+    #closeApplyBtn { display: none; }
+    #resizeBtn .pcico, #bgCalibBtn .pcico, #rotateBaseBtn .pcico { color: var(--accent); }
+    #resizeBtn.on .pcico { color: inherit; }
     .pcico { vertical-align: 0; flex-shrink: 0; }
     .float-inputs { gap: 3px; }
     .float-inputs button { display: inline-flex; align-items: center; justify-content: center; height: 30px; min-width: 28px; margin: 0; padding: 0 6px; }
@@ -191,6 +214,82 @@
     @media (min-width: 900px) {
         .toolbar { top: 8px; left: var(--gut); right: var(--gut); padding: 5px 7px; border: 1px solid var(--btn-border); border-radius: 14px; box-shadow: var(--shadow); }
     }
+
+    /* ===== Ajustes: compacto, descripción tenue, botones clave, PC ===== */
+    #activeModeLabel, body:not(.dark) #activeModeLabel {
+        background: rgba(var(--shade), .10); border: none; box-shadow: none; color: var(--dim);
+        font-weight: 500; font-size: 11.5px; padding: 2px 10px; -webkit-backdrop-filter: none; backdrop-filter: none;
+    }
+    body.dark #activeModeLabel { background: rgba(255,255,255,.07); }
+    .float-inputs button, #bottomBar button { box-shadow: none; }
+    /* botones clave (Snap y Editar vértice): puntito ámbar para que el usuario nuevo los note */
+    #snapBtn, #vertexBtn { position: relative; border-color: color-mix(in srgb, var(--accent) 55%, var(--btn-border)); }
+    #snapBtn::after, #vertexBtn::after { content: ''; position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    #snapBtn.on::after, #vertexBtn.on::after { background: var(--btn-on-text); opacity: .8; }
+    @media (max-width: 700px) {
+        .toolbar { gap: 1px; padding: 2px 3px; }
+        .toolbar button { height: 27px; min-width: 28px; }
+        .float-inputs { gap: 1px; padding: 0 3px; }
+        .float-inputs button { height: 26px; }
+    }
+    @media (min-width: 900px) {
+        .toolbar { top: 18px; }
+    }
+    /* PC: regla de costurero y cuadrícula de papel muy tenues en los laterales */
+    @media (min-width: 1100px) {
+        body::before {
+            content: ''; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+            --paper: 62,39,35;
+            background-image:
+                repeating-linear-gradient(0deg, rgba(var(--paper), .50) 0 1px, transparent 1px 10px),
+                repeating-linear-gradient(0deg, rgba(var(--paper), .70) 0 1px, transparent 1px 50px),
+                repeating-linear-gradient(0deg, rgba(var(--paper), .50) 0 1px, transparent 1px 10px),
+                repeating-linear-gradient(0deg, rgba(var(--paper), .70) 0 1px, transparent 1px 50px);
+            background-size: 8px 100%, 14px 100%, 8px 100%, 14px 100%;
+            background-repeat: no-repeat;
+            background-position: left top, left top, right top, right top;
+            -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(var(--gut) - 14px), transparent calc(var(--gut) - 4px), transparent calc(100% - var(--gut) + 4px), #000 calc(100% - var(--gut) + 14px), #000 100%);
+            mask-image: linear-gradient(90deg, #000 0, #000 calc(var(--gut) - 14px), transparent calc(var(--gut) - 4px), transparent calc(100% - var(--gut) + 4px), #000 calc(100% - var(--gut) + 14px), #000 100%);
+            opacity: .75;
+        }
+        body.dark::before { --paper: 255,255,255; opacity: .7; }
+    }
+
+    /* Zoom: botón compacto con su porcentaje dentro; menú +/− sin marco */
+    #zoomToggleBtn { height: 24px; min-width: 0; padding: 0 7px; margin: 0 0 3px; font-size: 11.5px; gap: 4px; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; }
+    #zoomToggleBtn .pcico { width: 14px; height: 14px; }
+    #zoomToggleBtn .pclbl { font-size: 11.5px; margin: 0; }
+    #zoomMenu { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; gap: 3px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    #zoomMenu button { height: 26px; min-width: 30px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; margin: 0; }
+    #zoomMenu .pcico { width: 15px; height: 15px; }
+    /* un toque de color en algunos iconos */
+    #deleteBtn .pcico, #clearAllBtn .pcico { color: #e5534b; }
+    #cutBtn .pcico { color: #d9534f; }
+    #view3dBtn .pcico { color: #4a90d9; }
+    #fileBtn .pcico { color: #d9a441; }
+    #fileMenu .pcico { color: #d9a441; }
+    #bgBtn .pcico { color: #3aa76d; }
+    #lockBtn .pcico { color: #c98a2b; }
+    #rotateBtn .pcico { color: #2fa3b5; }
+    #dartBtn .pcico { color: #d9758a; }
+    #createBtn .pcico { color: #4a90d9; }
+    #deleteBtn.on .pcico, #cutBtn.on .pcico, #view3dBtn.on .pcico, #fileBtn.on .pcico, #bgBtn.on .pcico, #lockBtn.on .pcico, #rotateBtn.on .pcico, #dartBtn.on .pcico, #createBtn.on .pcico { color: inherit; }
+    #grainToolBtn.on, #grainDirBtn { border-color: var(--btn-on-border); }
+    #grainDirBtn { min-width: 64px; height: 32px; padding: 0 10px; font-weight: 700; font-size: 13px; gap: 5px; display:inline-flex; align-items:center; justify-content:center; background: rgba(63,181,168,.22); border-width: 2px; }
+    #grainDirBtn svg { width: 22px; height: 22px; stroke-width: 2.4; }
+    @media (max-width:700px){ #grainDirBtn{ height:30px; } }
+    button.on .pcico, button.on svg { color: var(--btn-on-text) !important; }
+    #rotHBtn .pcico,#rotVBtn .pcico{ width:18px; height:18px; stroke-width:1.6; }
+    #rotVBtn .pcico{ color:#e07b00; } #rotHBtn .pcico{ color:#1f8f86; }
+    body.dark #rotVBtn .pcico{ color:#ffb04d; } body.dark #rotHBtn .pcico{ color:#5fe0d0; }
+    #activeModeLabel{ max-width:none; }
+    #rotDegBtn{ min-width:34px; font-weight:700; }
+    #themeToggleBtn{ margin-left:auto; }
+    @media (max-width:700px){
+      #zoomMenu{ gap:0 !important; }
+      #zoomMenu button{ height:22px !important; min-width:24px !important; width:24px; padding:0 !important; border:none !important; background:transparent !important; box-shadow:none !important; }
+      #zoomMenu .pcico{ width:13px !important; height:13px !important; }
+    }
 </style>
 </head>
 <body>   
@@ -198,36 +297,32 @@
         <button id="grainBtn"      onclick="toggleGrainMode()"  title="Asignar hilo a figura" style="display:none">🧵</button>
         
         <button id="createBtn"     onclick="toggleCreate()"     title="Crear polígono">◻️</button>
-        <button id="lineBtn"       onclick="toggleLine()"       title="Crear línea">🖊️</button>
-        <button id="curveBtn"      onclick="toggleCurve()"      title="Curvar arista"><span style="display:inline-block;transform:rotate(90deg);">〜</span></button>
+        <button id="lineBtn"       onclick="toggleLine()"       title="Dibujar línea">🖊️</button>
+        <button id="curveBtn"      onclick="toggleCurve()"      title="Curvar línea: arrastra un lado"><span style="display:inline-block;transform:rotate(90deg);">〜</span></button>
         <button id="moveBtn"       onclick="toggleMove()"       title="Mover figura">✋</button>                
-        <button id="vertexBtn"     onclick="toggleVertex()"     title="Editar vértice">📌</button>
-        <button id="snapBtn"       onclick="toggleSnap()"       title="Snap">🧲</button>
-        <button id="snapEdgeBtn" onclick="toggleSnapEdge()" title="Snap a arista" style="display:none">🧲<span style="display:inline-block;transform:rotate(90deg);">📐</span></button>        
+        <button id="vertexBtn"     onclick="toggleVertex()"     title="Editar vértice (clave): mover, agregar, quitar y curvar puntos">📌</button>
+        <button id="snapBtn"       onclick="toggleSnap()"       title="Snap (clave): guía para líneas exactas horizontales/verticales y pegar a puntos">🧲</button>
         <button id="resizeBtn"     onclick="toggleResize()"     title="Cambiar longitud">📏</button>
-        <button id="straightenBtn" onclick="toggleStraighten()" title="Curva→Recta"><span style="display:inline-block;transform:rotate(90deg);">〜</span>📐</button>
-        <button id="closeShapeBtn" onclick="toggleCloseShape()" title="Unir / Crear figura">👕</button>
-        <button id="closeApplyBtn" onclick="applyCloseShape()"  title="Aplicar cierre">✔</button>
         <button id="transformToggleBtn" onclick="toggleTransformGroup(event)" title="Desdoblar / Copiar / Reflejar">⧉</button>
+        <button id="rotateBtn"     onclick="toggleRotate()"     title="Rotar">🔄</button>      
         <button id="costuraBtn"    onclick="toggleCostura()"    title="Costura (margen de costura, modifica la arista)">⇄</button>
+        <button id="closeShapeBtn" onclick="toggleCloseShape()" title="Crear patrón: une líneas en una pieza cerrada">👕</button>
         <button id="tallasBtn"     onclick="toggleTallas()"     title="Tallas (gradación, conserva la base bloqueada)">⇅+</button>
         <button id="lockBtn"       onclick="toggleLock()"       title="Bloquear/desbloquear">🔐</button>
                        
         <button id="cutBtn"        onclick="toggleCut()"        title="Cortar figura con línea(s)">✂</button>
-        <button id="cutApplyBtn"   onclick="applyCut()"         title="Aplicar corte">✔</button>
                 
-        <button id="rotateBtn"     onclick="toggleRotate()"     title="Rotar">🔄</button>      
         <button id="dartBtn"       onclick="toggleDart()"       title="Pinza o dart (crear / transformar)">🧷</button>
                 
         <button id="bgBtn"         onclick="toggleBgMode()"     title="Imagen o PDF de fondo para calcar">🖼</button>
         <button id="view3dBtn"     onclick="open3DViewer()"     title="Ver piezas cerradas en 3D">🧊</button>
         <button id="fileBtn" onclick="toggleFileMenu(event)" title="Archivo (exportar/importar)">📁</button>
 
-        <button id="zoomToggleBtn" onclick="toggleZoomButtons(event)" title="Zoom +/-">🔍 100%</button>
         <button onclick="resetView()" title="Restablecer vista">⊙</button>   
         <button id="deleteBtn"     onclick="toggleDelete()"     title="Eliminar figura">🗑️</button>
-        <button id="clearAllBtn" onclick="clearAll()"   title="Eliminar todo" style="display:none">💥</button>
-        <button onclick="undoAction()" title="Deshacer" >↩️</button>
+        <button onclick="undoAction()" title="Deshacer">↩️</button>
+        <button id="redoBtn" onclick="redoAction()" title="Rehacer">↪</button>
+        <button id="themeToggleBtn" onclick="toggleTheme()" title="Modo oscuro/claro">🌓</button>
      
         
     </div>
@@ -236,7 +331,7 @@
     <div id="bottomBar" style="position:fixed; left:6px; right:6px; bottom:max(6px, env(safe-area-inset-bottom)); z-index:50; display:flex; justify-content:space-between; align-items:flex-end; pointer-events:none;">
     <div class="brandBox"><b>PocketCad</b><span>R∆yøTęmper∆</span><small>latercera21@hotmail.com</small></div>
     <div style="display:flex; flex-direction:column; align-items:flex-end; pointer-events:none;">
-        <button id="themeToggleBtn" onclick="toggleTheme()" title="Modo oscuro/claro" style="pointer-events:auto; opacity:0.85;">🌓</button>
+        <button id="zoomToggleBtn" onclick="toggleZoomButtons(event)" title="Zoom +/-" style="pointer-events:auto;">🔍</button>
         <button onclick="location.href='nesting.html'" style="pointer-events:auto;">nesting</button>
     </div>
 </div>
@@ -247,8 +342,8 @@
     <button onclick="hideFileMenu(); exportPDF();" title="Exportar PDF a escala real 1:1 (A4/A3 por hojas o una hoja a medida)">📄 PDF</button>
     <button onclick="hideFileMenu(); exportDXF();" title="Exportar DXF (para otros programas de patronaje/CAD)">💾 DXF</button>
     <button onclick="hideFileMenu(); importFile();" title="Importar (reconoce JSON o DXF automáticamente)">📂 Imp</button>
-    <button id="langBtn" onclick="hideFileMenu(); toggleLang();" title="Idioma / Language">🌐</button>
-    <button onclick="hideFileMenu(); forceUpdate();" title="Borra el caché de archivos viejos y recarga (no borra tus dibujos)">🔄 Actualizar <span id="appVerLbl" style="font-size:10px;opacity:.7"></span></button>
+    <button id="langBtn" onclick="toggleLang();" title="Idioma / Language">🌐 EN</button>
+    <button onclick="hideFileMenu(); forceUpdate();" title="Actualizar: borra el caché de archivos viejos y recarga (no borra tus dibujos)">🔄 Act <span id="appVerLbl" style="font-size:10px;opacity:.7"></span></button>
 </div>
 <div id="transformMenu" class="float-inputs">
     <button onclick="hideTransformMenu(); toggleMirror();" title="Desdoblar">📖 Desdo…</button>
@@ -256,21 +351,31 @@
     <button onclick="hideTransformMenu(); toggleReflect();" title="Reflejar">🪞 Reflej…</button>
 </div>
 <div id="zoomMenu" class="dropdown-menu" style="flex-direction:row;">
-    <button onclick="applyZoom(1, window.innerWidth/2, window.innerHeight/2)" title="Alejar">➖</button>
-    <button onclick="applyZoom(-1, window.innerWidth/2, window.innerHeight/2)" title="Acercar">➕</button>
+    <button id="zoomOutBtn" onclick="applyZoom(1, window.innerWidth/2, window.innerHeight/2)" title="Alejar">➖</button>
+    <button id="zoomInBtn" onclick="applyZoom(-1, window.innerWidth/2, window.innerHeight/2)" title="Acercar">➕</button>
 </div>
 
 <div id="closeAxisInputs" class="float-inputs">
+    <button id="closeApplyBtn" onclick="applyCloseShape()" title="Aplicar cierre: crea la pieza con las líneas elegidas">✔</button>
     <button id="closeAxisBtn" onclick="toggleCloseAxis()" title="Eje de simetría para la tizada tubular: toca un lado recto de una pieza cerrada; ese lado irá pegado a un borde en el nesting">⟂ Eje</button>
     <button id="closeAxisOkBtn" onclick="applyCloseAxis()" title="Confirmar el eje (si el lado ya era eje, se quita)" style="display:none">✓</button>
     <button id="nameBtn" onclick="toggleNameTool()" title="Poner nombre a una pieza: activa y toca una pieza cerrada">🏷 Nombre</button>
     <button id="grainToolBtn" onclick="toggleGrainTool()" title="Sentido del hilo: activa y toca una pieza cerrada (tocar de nuevo la quita)">🧵 Hilo</button>
     <button id="grainDirBtn" onclick="toggleGrainDir()" title="Dirección del hilo: horizontal o vertical" style="display:none">→</button>
-    <button id="sizeBtn" onclick="toggleSizeTool()" title="Poner talla (S, M, L…) a una pieza: activa y toca una pieza cerrada. La talla es distinta del nombre">🔠 Talla</button>
     <button id="seamBtn" onclick="toggleSeamTool()" title="Costura para el 3D: toca el lado A de una pieza y luego el lado B que se cose con él; ✓ crea la costura (un solo lado ya cosido + ✓ la quita)">🪡 Coser</button>
     <button id="seamDelBtn" onclick="seamDelete()" title="Quitar costura: toca uno de sus lados y presiona 🗑" style="display:none">🗑</button>
     <button id="seamFlipBtn" onclick="seamFlip()" title="Invertir el sentido de la costura (cuál punto se une con cuál). Los números 1 y 2 lo muestran" style="display:none">⇄</button>
     <button id="seamOkBtn" onclick="applySeam()" title="Crear costura entre los dos lados / quitar la del lado elegido" style="display:none">✓</button>
+</div>
+
+<div id="snapInputs" class="float-inputs">
+    <button id="snapEdgeBtn" onclick="toggleSnapEdge()" title="Snap a arista: pega los puntos al borde de otra pieza">🧲</button>
+</div>
+<div id="cutInputs" class="float-inputs">
+    <button id="cutApplyBtn" onclick="applyCut()" title="Aplicar corte">✔</button>
+</div>
+<div id="deleteInputs" class="float-inputs">
+    <button id="clearAllBtn" onclick="clearAll()" title="Eliminar todo">💥</button>
 </div>
 <div id="moveInputs" class="float-inputs">
     <button id="edgeMoveBtn" onclick="toggleEdgeMove()" title="Mover arista/lado">✋🖋️</button>
@@ -297,16 +402,21 @@
     <span class="lbl">cm:</span>
     <input type="number" inputmode="decimal" id="resizeValue" placeholder="ej: 25.5" style="width:58px">
     <button onclick="applyResize()">✓</button>
-    <button id="resizeChainBtn" onclick="toggleResizeChainMode()" title="Un toque mide el lado completo entre puntos duros (activo) o tramo por tramo (apagado)" class="on">⟷ Lado</button>
+    <button id="resizeChainBtn" onclick="toggleResizeChainMode()" title="Tramos: mide cada segmento interior (entre puntos de curva) en vez del lado completo entre puntos duros">Tramos</button>
     <button id="resizeStretchBtn" onclick="toggleResizeStretchMode()" title="Estirar manualmente el lado" style="display:none">📏↔</button>
     <span id="resizeIndicator"></span>
 </div>
 <div id="lineInputs" class="float-inputs">
-    <button id="lineGuideBtn" onclick="toggleLineGuide()" title="Guía: copia paralela de uno o varios lados a una distancia">∥ Guía</button>
+    <input type="number" inputmode="decimal" id="lineLenValue" placeholder="cm" title="Medida de la línea (cm). Negativo = hacia el otro lado" onkeydown="if(event.key==='Enter'){applyLineLength();}" style="width:52px">
+    <button id="lineLenDirBtn" onclick="toggleLineLenDir()" title="Dirección de la línea: vertical o horizontal (toca para cambiar)">↕</button>
+    <button id="lineLenApplyBtn" onclick="applyLineLength()" title="Crear la línea con esta medida, a partir del último punto tocado (o del centro de la pantalla)">✓</button>
+    <button id="lineColorBtn" onclick="toggleLineColor()" title="Color: elige el color de las líneas nuevas (↺ vuelve al color por defecto)">🎨</button>
+    <button id="lineStretchBtn" onclick="toggleLineStretch()" title="Estirar: toca una línea y arrastra uno de sus extremos; crece o se acorta sin cambiar su dirección (funciona con Snap)">📏↔</button>
+    <button id="lineGuideBtn" onclick="toggleLineGuide()" title="Línea paralela: crea una línea guía paralela a uno o varios lados, a una distancia, sin tocar el original">∥ Paralela</button>
     <span id="lineGuideButtons" style="display:none; align-items:center; gap:2px;">
         <span class="lbl">cm:</span>
         <input type="number" inputmode="decimal" id="lineGuideValue" placeholder="ej: 2" value="1" oninput="redrawAll()" style="width:52px">
-        <button id="lineGuideFlipBtn" onclick="toggleLineGuideFlip()" title="Invertir hacia qué lado se crea la guía">⇄±</button>
+        <button id="lineGuideFlipBtn" onclick="toggleLineGuideFlip()" title="Invertir hacia qué lado se crea la paralela">⇄±</button>
         <button onclick="applyLineGuide()">✓</button>
     </span>
 </div>
@@ -316,11 +426,13 @@
         <button id="curveAddBtn" onclick="setCurveAddMode()" title="Agregar punto de control">➕pt</button>
         <button id="curveDelBtn" onclick="setCurveRemoveMode()" title="Quitar punto de control">➖pt</button>
     </span>
-    <button id="curveDrawBtn" onclick="toggleCurveDraw()" title="Dibujar una curva nueva tocando puntos seguidos, con snap">Seguir</button>
+    <button id="curveStraightenBtn" onclick="toggleCurveStraighten()" title="Curva→Recta: toca una curva para volverla recta">Recta</button>
+    <button id="curveDrawBtn" onclick="toggleCurveDraw()" title="Trazar curva: toca puntos seguidos y dibuja una curva nueva por ellos (usa Snap si está activo)">Trazar</button>
     <button class="joinBtn" onclick="toggleJoin()" title="Unir: toca el punto a mover y luego el punto al que se pega; ✓ aplica">🧲 Unir</button>
     <span class="joinOk" style="display:none; align-items:center; gap:2px;"><button onclick="applyJoin()" title="Pegar el primer punto sobre el segundo">✓</button></span>
 </div>
 <div id="offsetInputs" class="float-inputs">
+    <button id="sizeBtn" style="display:none" onclick="toggleSizeTool()" title="Poner talla (S, M, L…) a una pieza: activa y toca una pieza cerrada. La talla es distinta del nombre">🔠 Talla</button>
     <button id="stitchBtn" onclick="toggleStitchTool()" title="Líneas de costura (punteadas): crear o quitar" style="display:none">┄ Cos…</button>
     <span id="stitchButtons" style="display:none; align-items:center; gap:2px;">
         <button id="stitchAddBtn" onclick="stitchSetSub('add')" title="Crear líneas de costura en los lados que toques (sin margen)">＋</button>
@@ -334,13 +446,13 @@
         <button id="offsetAxisYBtn" onclick="armOffsetAxis('y')" title="Dirección vertical (el vértice se mueve en Y)">X</button>
         <input type="number" inputmode="decimal" id="offsetTiltValue" placeholder="±cm lado" title="Cuánto acortar (-) o alargar (+) los lados que se unen en el punto tocado" value="" style="width:52px; padding:1px 16px 1px 3px; font-size:14px;">
     </span>
-    <button id="offsetDistBtn" onclick="toggleOffsetDistMode()" title="Asignar el valor de cm actual a un lado/segmento">LAD…</button>
+    <button id="offsetDistBtn" onclick="toggleOffsetDistMode()" title="Medida: escribe los cm y toca un lado seleccionado para fijarle esa medida; cambia el valor y toca otro lado para darle otra">Medida</button>
     <span id="offsetDistButtons" style="display:none; align-items:center; gap:2px;">
         <button id="offsetDistAvgBtn" onclick="armOffsetDistAvg()" title="Promediar con los lados vecinos, sin número propio">≈</button>
     </span>
-    <input type="number" inputmode="decimal" id="offsetValue" placeholder="ej: 1.5" value="1" oninput="redrawAll()" style="width:58px">
+    <input type="number" inputmode="decimal" id="offsetValue" placeholder="cm" title="Valor en cm" value="1" oninput="redrawAll()" style="width:58px"><span class="lbl" id="offsetCmLbl">cm</span>
     <span id="offsetTallaCounts" style="display:none; align-items:center; gap:2px;">
-        <span class="lbl">▲</span>
+        <span class="lbl">Cant.</span><span class="lbl">▲</span>
         <input type="number" inputmode="numeric" id="offsetTallaUp" value="1" min="0" max="6" step="1" title="Cuántas tallas hacia arriba" oninput="redrawAll()" style="width:42px">
         <span class="lbl">▼</span>
         <input type="number" inputmode="numeric" id="offsetTallaDown" value="0" min="0" max="6" step="1" title="Cuántas tallas hacia abajo" oninput="redrawAll()" style="width:42px">
@@ -370,35 +482,30 @@
     </span>
 </div>
 <div id="rotatePanel" class="float-inputs">
-    <button id="rotateAlignBtn" onclick="toggleRotateAlignMode()" title="Compás: 1) punto centro, 2) punto que gira (misma figura), 3) punto guía; la figura gira sin deformarse hasta que el punto 2 queda en la línea centro→guía. Arrastrar dentro de una pieza la mueve">🧭 Compás</button>
-    <button id="rotateBaseBtn" onclick="toggleRotateBaseMode()" title="Base: toca un lado y pásalo a horizontal (X) o vertical (Y)">📏 Base</button>
-    <span id="rotateBaseAxis" style="display:none; align-items:center; gap:2px;">
-        <button onclick="rotateBaseTo('x')" title="Dejar el lado elegido horizontal">→ X</button>
-        <button onclick="rotateBaseTo('y')" title="Dejar el lado elegido vertical">↑ Y</button>
-    </span>
-    <input type="range" id="rotateSlider" min="-180" max="180" step="1" value="0" style="width:120px;" title="Arrastra para rotar">
-    <input  type="number" id="rotateInput" value="180" step="1" title="Grados" style="width:58px;">
+    <button id="rotVBtn" onclick="setRotTool('v')" title="Rotar vertical: toca una pieza y queda vertical">↕</button>
+    <button id="rotHBtn" onclick="setRotTool('h')" title="Rotar horizontal: toca una pieza y queda horizontal">↔</button>
+    <button id="rotFreeBtn" onclick="setRotTool('free')" title="Giro: toca un vértice (centro) y arrastra otro vértice hacia donde quieras girar; se aplica al soltar">Giro</button>
+    <button id="rotDegBtn" onclick="setRotTool('deg')" title="Giro por grados: toca un vértice (centro) y luego un vértice de la pieza; ✓ aplica">°</button>
+    <input type="number" inputmode="decimal" id="rotateInput" value="90" step="1" title="Grados (+ horario, − antihorario)" style="width:58px; display:none;">
+    <button id="rotDegOkBtn" onclick="rotDegApply()" title="Aplicar los grados" style="display:none">✓</button>
 </div>
 
 <div id="dartInputs" class="float-inputs">
-    <span id="dartCreateInputs" style="display:inline-flex; align-items:center; gap:2px;">
-        <span class="lbl">Prof:</span>
-        <input type="number" inputmode="decimal" id="dartDepth" value="10" title="Profundidad de la pinza (cm), de la boca a la punta" oninput="redrawAll()" style="width:50px">
-        <span class="lbl">Ancho:</span>
-        <input type="number" inputmode="decimal" id="dartWidth" value="2" title="Apertura de la pinza (cm). La figura crece este valor" oninput="redrawAll()" style="width:50px">
-        <span class="lbl">Curva:</span>
-        <input type="number" inputmode="decimal" id="dartCurve" value="0" title="Curvar las patas de la pinza (cm de panza). 0 = rectas; negativo = hacia adentro" oninput="document.getElementById('dartCurveX').value=this.value; redrawAll()" style="width:44px">
-        <button id="dartFlipBtn2" onclick="toggleDartFlip()" title="Cambiar cuál trozo se desplaza (por defecto el más pequeño)">⇄</button>
-        <button onclick="applyDart()" title="Aplicar pinza">✓</button>
-    </span>
-    <button id="dartXformBtn" onclick="toggleDartTransform()" title="Transformar pinza: trasladar la abertura a otro lado del contorno">↻ Transformar</button>
-    <span id="dartXformInputs" style="display:none; align-items:center; gap:2px;">
-        <span class="lbl">Cierre %:</span>
-        <input type="number" inputmode="decimal" id="dartPct" value="100" min="1" max="100" title="Qué porcentaje de la pinza original se traslada al destino" oninput="redrawAll()" style="width:50px">
-        <span class="lbl">Curva:</span>
-        <input type="number" inputmode="decimal" id="dartCurveX" value="0" title="Curvar las patas de la nueva pinza (cm de panza). 0 = rectas" oninput="document.getElementById('dartCurve').value=this.value; redrawAll()" style="width:44px">
+    <button id="dartXformBtn" onclick="toggleDartTransform()" title="Transformar pinza: toca la punta de la pinza, luego el borde destino; arrastra el punto de la línea de corte para curvarla; ✓ aplica">↻ Transformar</button>
+    <span id="dartXformInputs" style="display:inline-flex; align-items:center; gap:2px;">
+        <span class="lbl">%:</span>
+        <input type="number" inputmode="decimal" id="dartPct" value="100" min="1" max="100" title="Qué porcentaje de la pinza original se traslada al destino" oninput="redrawAll()" style="width:46px">
         <button id="dartFlipBtn" onclick="toggleDartFlip()" title="Girar el otro lado del molde al cerrar">⇄</button>
         <button onclick="applyDartTransform()" title="Aplicar transformación">✓</button>
+    </span>
+    <button id="dartCreateBtn" onclick="toggleDartCreate()" title="Crear una pinza nueva en el contorno">＋ Crear</button>
+    <span id="dartCreateInputs" style="display:none; align-items:center; gap:2px;">
+        <span class="lbl">Prof:</span>
+        <input type="number" inputmode="decimal" id="dartDepth" value="10" title="Profundidad de la pinza (cm), de la boca a la punta" oninput="redrawAll()" style="width:46px">
+        <span class="lbl">Ancho:</span>
+        <input type="number" inputmode="decimal" id="dartWidth" value="2" title="Apertura de la pinza (cm), medida sobre el contorno" oninput="redrawAll()" style="width:46px">
+        <button id="dartAddBtn" onclick="toggleDartAddWidth()" title="Sumar ancho: en vez de quitar la cuña del contorno, la pinza agrega su ancho al molde (un lado se desplaza el ancho de la pinza, como agregar un rectángulo) y ahí se hace el corte">⇔ Sumar</button>
+        <button onclick="applyDart()" title="Aplicar pinza">✓</button>
     </span>
 </div>
 
@@ -412,6 +519,7 @@
         <button onclick="applyCreatePolygon()">✓</button>
     </span>
     <button id="createCircleBtn" onclick="toggleCreateCircle()" title="Crear círculo">⭕</button>
+    <button id="createColorBtn" onclick="toggleFigColor()" title="Color de figuras: activa, toca una figura cerrada, elige el color y ✓ (si tiene talla, cambia toda la talla)">🎨</button>
     <span id="createCircleButtons" style="display:none; align-items:center; gap:2px;">
         <span class="lbl">Radio:</span>
         <input type="number" inputmode="decimal" id="createRadio" placeholder="ej: 10" style="width:52px">
@@ -425,9 +533,9 @@
 
     <script>
     // VERSIÓN: súbela aquí y en version.json cada vez que publiques una mejora (el ?v= obliga a descargar los .js nuevos)
-    var APP_VERSION = '1';
+    var APP_VERSION = '7';
     (function(){
-        var f = ["state", "geometry", "curves", "offset", "draw", "background", "transform", "vertextools", "cutclose", "darts", "events", "ui", "export", "seams", "mesh3d", "sim3d", "viewer3d", "icons", "i18n", "main", "update"];
+        var f = ["state", "geometry", "curves", "offset", "draw", "background", "transform", "rotate", "vertextools", "cutclose", "darts", "events", "ui", "export", "seams", "colorpick", "mesh3d", "sim3d", "viewer3d", "icons", "i18n", "main", "update"];
         f.forEach(function(n){ document.write('<script src="js/' + n + '.js?v=' + APP_VERSION + '"><\/script>'); });
     })();
     </script>
