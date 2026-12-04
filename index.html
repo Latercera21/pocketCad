@@ -229,14 +229,15 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 019.500 4 8 8 0 1020 14.500z"/></symbol>
   <symbol id="i-devices" viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="10" rx="1.500"/><path d="M6 18h6M9 14v4"/><rect x="18" y="8" width="4" height="10" rx="1"/></symbol>
   <!-- barra de herramientas del editor -->
+  <symbol id="t-snap" viewBox="0 0 24 24"><path d="M6 3v7a6 6 0 0012 0V3"/><path d="M6 7h4M14 7h4"/></symbol>
   <symbol id="t-poly" viewBox="0 0 24 24"><path d="M5 6l9-2 5 6-3 9H6z"/><circle cx="5" cy="6" r="1.300"/><circle cx="14" cy="4" r="1.300"/><circle cx="19" cy="10" r="1.300"/><circle cx="16" cy="19" r="1.300"/><circle cx="6" cy="19" r="1.300"/></symbol>
   <symbol id="t-line" viewBox="0 0 24 24"><path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.800"/><circle cx="19" cy="5" r="1.800"/></symbol>
-  <symbol id="t-vertex" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></symbol>
+  <symbol id="t-vertex" viewBox="0 0 24 24"><path d="M4 19L12 6l8 13"/><circle cx="4" cy="19" r="1.600"/><circle cx="12" cy="6" r="2.800"/><circle cx="20" cy="19" r="1.600"/></symbol>
   <symbol id="t-curve" viewBox="0 0 24 24"><path d="M3 19C8 19 8 5 12 5s4 14 9 14"/><circle cx="3" cy="19" r="1.200"/><circle cx="21" cy="19" r="1.200"/></symbol>
   <symbol id="t-length" viewBox="0 0 24 24"><path d="M3 12h18M3 8v8M21 8v8M7 12l2-2M7 12l2 2M17 12l-2-2M17 12l-2 2"/></symbol>
   <symbol id="t-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></symbol>
   <symbol id="t-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-3-6.200"/><path d="M20 4v5h-5"/></symbol>
-  <symbol id="t-mirror" viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 6L3 18h6z"/><path d="M15 6l6 12h-6z" stroke-dasharray="3 2"/></symbol>
+  <symbol id="t-mirror" viewBox="0 0 24 24"><rect x="3" y="7" width="9" height="10" rx="1"/><rect x="12" y="7" width="9" height="10" rx="1" stroke-dasharray="3 2"/></symbol>
   <symbol id="t-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 8L20 19M8.500 16L20 5"/></symbol>
   <symbol id="t-offset" viewBox="0 0 24 24"><path d="M4 16c4-8 12-8 16 0M4 21c5-10 11-10 16 0"/><path d="M12 3v3M10.500 4.500L12 3l1.500 1.500"/></symbol>
   <symbol id="t-grade" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><rect x="8" y="8" width="8" height="8" rx="1"/></symbol>
@@ -285,8 +286,8 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
         <h2 data-i="quick">Enlaces rápidos</h2>
         <div>
           <a class="chip" href="pocketcad.html"><svg class="i"><use href="#i-shirt"/></svg>PocketCad</a>
-          <a class="chip" href="3D_53_v2/v53.html"><svg class="i"><use href="#i-cube"/></svg><span data-i="q_3d">Editor 3D low-poly</span></a>
           <a class="chip" href="nesting.html"><svg class="i"><use href="#i-nest"/></svg>Nesting</a>
+          <a class="chip" href="3D_53_v2/v53.html"><svg class="i"><use href="#i-cube"/></svg><span data-i="q_3d">Editor 3D low-poly</span></a>
           <a class="chip" href="pDraw5/index.html"><svg class="i"><use href="#i-draw"/></svg>PocketDraw</a>
           <a class="chip ext" href="https://sparrowstudio.app/" target="_blank" rel="noopener"><svg class="i"><use href="#i-feather"/></svg>Sparrow Studio</a>
           <a class="chip ext" href="https://github.com/JeroenGar/sparrow" target="_blank" rel="noopener"><svg class="i"><use href="#i-gh"/></svg>Sparrow · GitHub</a>
@@ -296,7 +297,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
     </div>
 
     <div class="art" aria-hidden="true">
-      <div class="bar"><i></i><i></i><i></i><span>pocketcad.html</span></div>
+      <div class="bar"><i></i><i></i><i></i><span>pocketcadv7</span></div>
       <svg viewBox="0 0 420 380">
         <defs>
           <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--grid)" stroke-width="1"/></pattern>
@@ -348,25 +349,25 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:1
         <div class="step"><div class="ico"><svg class="i"><use href="#i-shirt"/></svg></div><span class="n">01</span><span class="tag" data-i="main">PRINCIPAL</span></div>
         <h3 data-i="f1_h">PocketCad · Editor de patrones</h3>
         <p data-i="f1_p">El núcleo. Dibuja piezas, edita vértices y curvas, genera costuras, pinzas y gradación de tallas, y exporta a JSON, SVG o DXF.</p>
-        <div class="file"><span>pocketcad.html</span><div class="go">→</div></div>
-      </a>
-      <a href="3D_53_v2/v53.html" class="card">
-        <div class="step"><div class="ico"><svg class="i"><use href="#i-cube"/></svg></div><span class="n">02</span></div>
-        <h3 data-i="f2_h">Editor low-poly 3D · Previsualizador</h3>
-        <p data-i="f2_p">Edita mallas poligonales y mira tus piezas en 3D: grosor, costuras y simulación de tela sobre tubo o plano.</p>
-        <div class="file"><span>3D_53_v2/v53.html</span><div class="go">→</div></div>
+        <div class="file"><span>pocketcadv7</span><div class="go">→</div></div>
       </a>
       <a href="nesting.html" class="card">
-        <div class="step"><div class="ico"><svg class="i"><use href="#i-nest"/></svg></div><span class="n">03</span></div>
+        <div class="step"><div class="ico"><svg class="i"><use href="#i-nest"/></svg></div><span class="n">02</span></div>
         <h3 data-i="f3_h">Nesting · Tizada</h3>
         <p data-i="f3_p">Acomoda las piezas sobre el ancho de tela para minimizar el largo usado. Motor 2D basado en el código abierto de Sparrow.</p>
         <div class="file"><span>nesting.html</span><div class="go">→</div></div>
+      </a>
+      <a href="3D_54/v54.html" class="card">
+        <div class="step"><div class="ico"><svg class="i"><use href="#i-cube"/></svg></div><span class="n">03</span></div>
+        <h3 data-i="f2_h">Editor low-poly 3D · Previsualizador</h3>
+        <p data-i="f2_p">Edita mallas poligonales y mira tus piezas en 3D: grosor, costuras y simulación de tela sobre tubo o plano.</p>
+        <div class="file"><span>3D_53_v2/v53.html</span><div class="go">→</div></div>
       </a>
     </div>
     <div class="extras">
       <a href="pDraw5/index.html" class="card row">
         <div class="ico"><svg class="i"><use href="#i-draw"/></svg></div>
-        <div class="body"><h3>PocketDraw</h3><p data-i="e1_p">Dibujo e ilustración digital con capas, zoom profundo y fondo. Complemento para bocetos y figurines.</p><div class="file"><span>pDraw5/index.html</span><div class="go">→</div></div></div>
+        <div class="body"><h3>PocketDraw</h3><p data-i="e1_p">Dibujo e ilustración digital con capas, zoom profundo y fondo. Complemento para bocetos y figurines.</p><div class="file"><span>pDraw5</span><div class="go">→</div></div></div>
       </a>
       <a href="optimization_com.html" class="card row">
         <div class="ico"><svg class="i"><use href="#i-book"/></svg></div>
@@ -496,32 +497,32 @@ const T = {
 /* Barra principal del editor. Las subfunciones temporales van DENTRO de cada herramienta.
    [clase, icono, nombre ES, desc ES, [subs ES], nombre EN, desc EN, [subs EN]] */
 const tools = [
- ["","t-poly","Crear polígono","Pieza base sobre el lienzo.",["Rectángulo","Círculo (radio / circunferencia)"],
-        "Create polygon","Base piece on the canvas.",["Rectangle","Circle (radius / circumference)"]],
  ["","t-line","Dibujar línea","Líneas de construcción o de corte.",["Línea","Guía paralela"],
         "Draw line","Construction or cutting lines.",["Line","Parallel guide"]],
- ["","t-vertex","Editar vértice","Mueve puntos con snap, XY numérico y candado.",["Agregar vértice","Eliminar vértice","Dividir","Unir puntos","Punto duro"],
-        "Edit vertex","Move points with snap, numeric XY and a lock.",["Add vertex","Delete vertex","Split","Join points","Hard corner"]],
- ["","t-curve","Curva","Convierte aristas rectas en curvas.",["Curva simple","Multipunto","Seguir","Curva a recta"],
-        "Curve","Turn straight edges into curves.",["Simple curve","Multi-point","Follow","Curve to line"]],
+ ["","t-snap","Snap","Tu guía de precisión: se pega a puntos y aristas, y hace que las líneas salgan perfectamente horizontales o verticales.",["Horizontal y vertical","Puntos y aristas"],
+        "Snap","Your precision guide: it locks onto points and edges, and keeps lines perfectly horizontal or vertical.",["Horizontal & vertical","Points & edges"]],
+ ["","t-vertex","Editar vértice","Mueve los puntos y crea más, con ayuda del snap.",["Agregar vértice","Eliminar vértice","Dividir","Unir puntos","Punto duro"],
+        "Edit vertex","Move points and create more, with snap's help.",["Add vertex","Delete vertex","Split","Join points","Hard corner"]],
+ ["","t-curve","Curva","Convierte aristas rectas en curvas y dales forma con puntos de curva.",["Curva simple","Multipunto (más puntos de curva)","Seguir","Curva a recta"],
+        "Curve","Turn straight edges into curves and shape them with curve points.",["Simple curve","Multi-point (more curve points)","Follow","Curve to line"]],
  ["","t-length","Cambiar longitud","Fija la longitud exacta de una arista en cm.",[],
         "Change length","Set the exact length of an edge in cm.",[]],
+ ["","t-poly","Crear polígono","Pieza base sobre el lienzo.",["Rectángulo","Círculo (radio / circunferencia)"],
+        "Create polygon","Base piece on the canvas.",["Rectangle","Circle (radius / circumference)"]],
+ ["","i-shirt","Crear patrón","Convierte tus líneas en una pieza cerrada: el patrón.",["Eje de simetría","Coser (para 3D)"],
+        "Create pattern","Turn your lines into a closed piece: the pattern.",["Symmetry axis","Sew (for 3D)"]],
  ["","t-move","Mover","Desplaza figuras, aristas o escala libremente.",["Escalar","Mover arista"],
         "Move","Move shapes and edges, or scale freely.",["Scale","Move edge"]],
  ["","t-rotate","Rotar","Gira una figura según el ángulo indicado.",["Pivote (encajar sobre otra figura)"],
         "Rotate","Rotate a shape by a given angle.",["Pivot (snap onto another shape)"]],
  ["","t-mirror","Desdoblar · Copiar · Reflejar","Genera la parte opuesta, una copia exacta o el espejo de una pieza.",["Desdoblar","Duplicar","Reflejar"],
         "Unfold · Copy · Mirror","Create the opposite half, an exact copy or a mirror image of a piece.",["Unfold","Duplicate","Mirror"]],
- ["","i-shirt","Unir / crear figura","Une extremos abiertos para formar o cerrar una figura.",["Eje de simetría","Coser (para 3D)"],
-        "Join / create shape","Join open ends to form or close a shape.",["Symmetry axis","Sew (for 3D)"]],
  ["","t-scissors","Cortar figura","Divide una pieza con líneas de corte.",[],
         "Cut shape","Split a piece with cutting lines.",[]],
  ["pt","t-offset","Costura / desfase","Línea paralela para márgenes de costura o dobladillos, en cm.",["Medida por lado"],
         "Seam / offset","Parallel line for seam allowances or hems, in cm.",["Per-side measure"]],
  ["pt","t-grade","Tallas","Gradación que conserva la base bloqueada.",["Dirección","Corrección XY","Proporcional"],
         "Sizes","Grading that keeps the base locked.",["Direction","XY correction","Proportional"]],
- ["pt","t-dart","Pinza / Dart","Crea pinzas con profundidad y apertura.",["Transformar pinza"],
-        "Dart","Create darts with depth and opening.",["Transfer dart"]],
  ["pt","t-grain","Dirección de hilo","Orientación del tejido para el corte y la tizada.",[],
         "Grainline","Fabric direction for cutting and marker making.",[]],
  ["","t-lock","Bloquear / eliminar figura","Protege una pieza de cambios o quítala del proyecto.",[],
